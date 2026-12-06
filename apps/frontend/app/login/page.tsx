@@ -7,6 +7,7 @@ import { LogIn, Loader2, ArrowLeft, Shield, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+const REQUIRE_STAFF_OTP = process.env.NEXT_PUBLIC_REQUIRE_STAFF_OTP === 'true';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -66,6 +67,13 @@ export default function LoginPage() {
 
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Login failed');
+
+        if (!REQUIRE_STAFF_OTP) {
+          localStorage.setItem('atb_token', data.accessToken);
+          localStorage.setItem('atb_user', JSON.stringify(data.user));
+          router.push('/admin');
+          return;
+        }
 
         // Password correct — send OTP
         const otpRes = await fetch(`${API_BASE}/auth/staff-login-otp`, {

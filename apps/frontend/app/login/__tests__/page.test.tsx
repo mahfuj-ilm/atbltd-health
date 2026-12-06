@@ -80,14 +80,17 @@ describe('LoginPage', () => {
     expect(screen.getByPlaceholderText('Enter your Staff ID')).toBeInTheDocument();
   });
 
-  it('moves to the OTP step after a valid Staff ID and password', async () => {
+  it('logs in directly and redirects to admin after a valid Staff ID and password when OTP is disabled', async () => {
     global.fetch = jest.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/auth/login')) {
-        return Promise.resolve({ ok: true, json: async () => ({}) } as Response);
-      }
-      if (url.includes('/auth/staff-login-otp')) {
-        return Promise.resolve({ ok: true, json: async () => ({ success: true }) } as Response);
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            accessToken: 'staff-jwt-token',
+            user: { memberId: 'ATB-ADMIN-01', fullName: 'Admin', role: 'admin', isActive: true },
+          }),
+        } as Response);
       }
       return Promise.resolve({ ok: false, json: async () => ({}) } as Response);
     }) as jest.Mock;
@@ -103,7 +106,10 @@ describe('LoginPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
-    expect(await screen.findByText('Enter the OTP sent to your mobile number')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/admin');
+    });
+    expect(localStorage.getItem('atb_token')).toBe('staff-jwt-token');
   });
 
   it('shows an error message when the staff password is invalid', async () => {
