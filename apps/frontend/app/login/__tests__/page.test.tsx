@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import LoginPage from '../page';
 
 const memberLoginMock = jest.fn();
+const routerPushMock = jest.fn();
 const routerReplaceMock = jest.fn();
 let authState: {
   login: jest.Mock;
@@ -17,7 +18,7 @@ function mockUseAuth() {
 }
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: routerReplaceMock }),
+  useRouter: () => ({ push: routerPushMock, replace: routerReplaceMock }),
 }));
 
 jest.mock('../../lib/auth-context', () => ({
@@ -28,6 +29,7 @@ describe('LoginPage', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     memberLoginMock.mockReset();
+    routerPushMock.mockReset();
     routerReplaceMock.mockReset();
     authState = {
       login: jest.fn(),
@@ -107,7 +109,7 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/admin');
+      expect(routerPushMock).toHaveBeenCalledWith('/admin');
     });
     expect(localStorage.getItem('atb_token')).toBe('staff-jwt-token');
   });
