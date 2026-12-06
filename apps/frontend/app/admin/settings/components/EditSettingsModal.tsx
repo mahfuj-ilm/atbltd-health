@@ -164,6 +164,8 @@ export default function EditSettingsModal({
             >
               <option value="super_admin">Super Admin</option>
               <option value="admin">Admin</option>
+              <option value="general_manager">General Manager</option>
+              <option value="assistant_general_manager">Assistant General Manager</option>
               <option value="owner">Owner</option>
               <option value="agent">Agent</option>
             </select>

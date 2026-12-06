@@ -26,7 +26,14 @@ const navItems = [
     label: 'Dashboard',
     href: '/admin',
     icon: LayoutDashboard,
-    roles: ['super_admin', 'admin', 'owner', 'agent'],
+    roles: [
+      'super_admin',
+      'admin',
+      'general_manager',
+      'assistant_general_manager',
+      'owner',
+      'agent',
+    ],
   },
   {
     label: 'Owners',
@@ -38,13 +45,20 @@ const navItems = [
     label: 'Agents',
     href: '/admin/agents',
     icon: UserCheck,
-    roles: ['super_admin', 'admin', 'owner'],
+    roles: ['super_admin', 'admin', 'general_manager', 'owner'],
   },
   {
     label: 'Members',
     href: '/admin/members',
     icon: Users,
-    roles: ['super_admin', 'admin', 'owner', 'agent'],
+    roles: [
+      'super_admin',
+      'admin',
+      'general_manager',
+      'assistant_general_manager',
+      'owner',
+      'agent',
+    ],
   },
   {
     label: 'Payments',
@@ -56,7 +70,7 @@ const navItems = [
     label: 'STBL Benefits',
     href: '/admin/claims',
     icon: FileText,
-    roles: ['super_admin', 'admin'],
+    roles: ['super_admin', 'admin', 'general_manager', 'assistant_general_manager'],
   },
   {
     label: 'Audit Logs',
@@ -86,13 +100,20 @@ const navItems = [
     label: 'Approvals',
     href: '/admin/approvals',
     icon: Clock,
-    roles: ['super_admin', 'admin'],
+    roles: ['super_admin', 'admin', 'general_manager'],
   },
   {
     label: 'Profile',
     href: '/admin/profile',
     icon: User,
-    roles: ['super_admin', 'admin', 'owner', 'agent'],
+    roles: [
+      'super_admin',
+      'admin',
+      'general_manager',
+      'assistant_general_manager',
+      'owner',
+      'agent',
+    ],
   },
   { label: 'Reports', href: '/admin/reports', icon: FileText, roles: ['super_admin', 'admin'] },
   {
@@ -196,7 +217,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </div>
                 <div className="min-w-0">
                   <p className="text-white text-sm font-medium truncate">{user?.fullName}</p>
-                  <p className="text-white/50 text-xs capitalize">{user?.role}</p>
+                  <p className="text-white/50 text-xs capitalize">{user?.role?.replace(/_/g, ' ')}</p>
                 </div>
               </div>
               <button

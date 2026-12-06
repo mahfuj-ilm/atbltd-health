@@ -27,7 +27,13 @@ export class UsersController {
    * Admin/Owner only - Dashboard statistics
    */
   @Get('stats')
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.OWNER)
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.GENERAL_MANAGER,
+    UserRole.ASSISTANT_GENERAL_MANAGER,
+    UserRole.OWNER,
+  )
   async getStats() {
     return this.usersService.getStats();
   }
@@ -37,7 +43,14 @@ export class UsersController {
    * Admin/Owner/Agent - Search members (for call center)
    */
   @Get('search')
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.OWNER, UserRole.AGENT)
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.GENERAL_MANAGER,
+    UserRole.ASSISTANT_GENERAL_MANAGER,
+    UserRole.OWNER,
+    UserRole.AGENT,
+  )
   async search(@Query('q') query: string) {
     return this.usersService.search(query);
   }
@@ -47,14 +60,26 @@ export class UsersController {
    * Admin/Owner - Get all users with pagination
    */
   @Get()
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.OWNER, UserRole.AGENT)
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.GENERAL_MANAGER,
+    UserRole.ASSISTANT_GENERAL_MANAGER,
+    UserRole.OWNER,
+    UserRole.AGENT,
+  )
   async findAll(
     @CurrentUser() user: JwtPayload,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('role') role?: UserRole,
   ) {
-    if (user.role === UserRole.SUPER_ADMIN || user.role === UserRole.ADMIN) {
+    if (
+      user.role === UserRole.SUPER_ADMIN ||
+      user.role === UserRole.ADMIN ||
+      user.role === UserRole.GENERAL_MANAGER ||
+      user.role === UserRole.ASSISTANT_GENERAL_MANAGER
+    ) {
       return this.usersService.findAll(page, limit, role);
     }
 

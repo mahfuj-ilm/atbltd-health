@@ -1,4 +1,13 @@
-import { IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MinLength,
+} from 'class-validator';
+import { UserRole } from '../../../common/enums/user-role.enum';
 
 export class CreateAdminDto {
   @IsString()
@@ -17,6 +26,12 @@ export class CreateAdminDto {
   @IsString()
   @MinLength(6, { message: 'Password must be at least 6 characters long' })
   password?: string;
+
+  @IsOptional()
+  @IsIn([UserRole.ADMIN, UserRole.GENERAL_MANAGER, UserRole.ASSISTANT_GENERAL_MANAGER], {
+    message: 'Role must be admin, general_manager, or assistant_general_manager',
+  })
+  role?: UserRole;
 
   @IsOptional()
   @IsString()

@@ -21,6 +21,7 @@ export default function CreateAdminModal({ token, onClose, onSuccess }: CreateAd
     mobileNumber: '',
     email: '',
     password: '',
+    role: 'admin',
     permanentAddress: '',
     isTwoFactorEnabled: false,
   });
@@ -56,6 +57,7 @@ export default function CreateAdminModal({ token, onClose, onSuccess }: CreateAd
         mobileNumber: form.mobileNumber.trim(),
         email: form.email?.trim() || undefined,
         password: form.password?.trim() || undefined,
+        ...(form.role && form.role !== 'admin' ? { role: form.role } : {}),
         permanentAddress: form.permanentAddress?.trim() || undefined,
         isTwoFactorEnabled: form.isTwoFactorEnabled,
       });
@@ -137,6 +139,20 @@ export default function CreateAdminModal({ token, onClose, onSuccess }: CreateAd
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0A2A5E]"
             />
+          </div>
+
+          {/* Role */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">Staff Role</label>
+            <select
+              value={form.role || 'admin'}
+              onChange={(e) => setForm({ ...form, role: e.target.value })}
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0A2A5E]"
+            >
+              <option value="admin">Admin</option>
+              <option value="general_manager">General Manager (GM)</option>
+              <option value="assistant_general_manager">Assistant General Manager (AGM)</option>
+            </select>
           </div>
 
           {/* Password */}

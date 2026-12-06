@@ -26,7 +26,13 @@ import { CreateAdminDto } from './dto/create-admin.dto';
 
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.OWNER)
+@Roles(
+  UserRole.SUPER_ADMIN,
+  UserRole.ADMIN,
+  UserRole.GENERAL_MANAGER,
+  UserRole.ASSISTANT_GENERAL_MANAGER,
+  UserRole.OWNER,
+)
 export class AdminController {
   constructor(
     private readonly adminService: AdminService,
@@ -39,7 +45,12 @@ export class AdminController {
    */
   @Get('dashboard')
   async getDashboard(@CurrentUser() user: JwtPayload) {
-    if (user.role === UserRole.SUPER_ADMIN || user.role === UserRole.ADMIN) {
+    if (
+      user.role === UserRole.SUPER_ADMIN ||
+      user.role === UserRole.ADMIN ||
+      user.role === UserRole.GENERAL_MANAGER ||
+      user.role === UserRole.ASSISTANT_GENERAL_MANAGER
+    ) {
       return this.adminService.getDashboardStats();
     }
     if (user.role === UserRole.OWNER || user.role === UserRole.AGENT) {

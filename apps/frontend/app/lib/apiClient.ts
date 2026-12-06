@@ -300,6 +300,7 @@ export interface CreateAdminPayload {
   mobileNumber: string;
   email?: string;
   password?: string;
+  role?: string;
   permanentAddress?: string;
   isTwoFactorEnabled?: boolean;
 }

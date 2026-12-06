@@ -107,6 +107,8 @@ export class AdminService {
   private readonly staffRoles: UserRole[] = [
     UserRole.SUPER_ADMIN,
     UserRole.ADMIN,
+    UserRole.GENERAL_MANAGER,
+    UserRole.ASSISTANT_GENERAL_MANAGER,
     UserRole.OWNER,
     UserRole.AGENT,
   ];
@@ -422,11 +424,19 @@ export class AdminService {
       }
     }
 
+    const targetRole = dto.role || UserRole.ADMIN;
+    const rolePrefixes: Partial<Record<UserRole, string>> = {
+      [UserRole.ADMIN]: 'AD',
+      [UserRole.GENERAL_MANAGER]: 'GM',
+      [UserRole.ASSISTANT_GENERAL_MANAGER]: 'AGM',
+    };
+    const prefix = rolePrefixes[targetRole] || 'AD';
+
     const currentYear = new Date().getFullYear().toString().slice(-2);
     const count = await this.userRepository.count({
-      where: { role: UserRole.ADMIN },
+      where: { role: targetRole },
     });
-    const memberId = `ATB-${currentYear}-AD-${count + 1}`;
+    const memberId = `ATB-${currentYear}-${prefix}-${count + 1}`;
 
     const rawPassword = dto.password?.trim() || this.generatePassword(dto.fullName, mobile);
     const hashedPassword = await bcrypt.hash(rawPassword, 12);
@@ -437,7 +447,7 @@ export class AdminService {
       mobileNumber: mobile,
       email: dto.email ? dto.email.trim().toLowerCase() : undefined,
       password: hashedPassword,
-      role: UserRole.ADMIN,
+      role: targetRole,
       isActive: true,
       isKycVerified: true,
       isTwoFactorEnabled: Boolean(dto.isTwoFactorEnabled),
