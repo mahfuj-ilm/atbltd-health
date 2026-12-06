@@ -47,7 +47,7 @@ const mockPendingDeactivations = [
   },
 ];
 
-function setupAuth(role: 'super_admin' | 'admin') {
+function setupAuth(role: 'super_admin' | 'admin' | 'general_manager') {
   (useAuth as jest.Mock).mockReturnValue({
     token: 'test-token',
     user: {
@@ -87,7 +87,7 @@ describe('ApprovalsPage', () => {
     });
   });
 
-  it('shows "Pending Checks" for admin', async () => {
+  it('shows "Approvals & Owner Verification" for admin', async () => {
     setupAuth('admin');
     (global as any).fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -101,7 +101,25 @@ describe('ApprovalsPage', () => {
     render(<ApprovalsPage />);
 
     await waitFor(() => {
-      expect(screen.getByText('Pending Checks')).toBeInTheDocument();
+      expect(screen.getByText('Approvals & Owner Verification')).toBeInTheDocument();
+    });
+  });
+
+  it('shows "Agent Verification (First Approval)" for general_manager', async () => {
+    setupAuth('general_manager');
+    (global as any).fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue({
+        pendingCreates: mockPendingCreates,
+        pendingDeactivations: [],
+      }),
+    });
+
+    render(<ApprovalsPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Agent Verification (First Approval)')).toBeInTheDocument();
     });
   });
 
@@ -142,8 +160,8 @@ describe('ApprovalsPage', () => {
     });
   });
 
-  it('hides Decline button for admin', async () => {
-    setupAuth('admin');
+  it('hides Decline button for general_manager', async () => {
+    setupAuth('general_manager');
     (global as any).fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
