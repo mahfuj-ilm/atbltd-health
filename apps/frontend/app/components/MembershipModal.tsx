@@ -69,7 +69,7 @@ interface MembershipModalProps {
 }
 
 type EnrollmentStep = 'details' | 'verification' | 'complete';
-type PaymentMethod = 'bkash' | 'nagad' | 'rocket';
+type PaymentMethod = 'eps' | 'bkash' | 'nagad' | 'rocket';
 
 export default function MembershipModal({ isOpen, onClose, strings }: MembershipModalProps) {
   const [step, setStep] = useState<EnrollmentStep>('details');
@@ -81,7 +81,7 @@ export default function MembershipModal({ isOpen, onClose, strings }: Membership
   const [currentAddress, setCurrentAddress] = useState('');
   const [referralId, setReferralId] = useState('');
   const [agreed, setAgreed] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('bkash');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('eps');
   const [senderAccount, setSenderAccount] = useState('');
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState(false);

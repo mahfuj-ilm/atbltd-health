@@ -14,6 +14,7 @@ import { NotificationModule } from '../notification/notification.module';
 import { SmsModule } from '../sms/sms.module';
 import { OtpService } from './otp.service';
 import { PaymentRoutingService } from './payment-routing.service';
+import { EpsModule } from '../eps/eps.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, Membership, Payment, AuditLog, Agent]),
@@ -26,6 +27,7 @@ import { PaymentRoutingService } from './payment-routing.service';
     }),
     NotificationModule,
     SmsModule,
+    EpsModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, OtpService, PaymentRoutingService],

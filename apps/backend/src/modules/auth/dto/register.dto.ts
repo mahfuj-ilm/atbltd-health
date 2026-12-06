@@ -44,10 +44,11 @@ export class RegisterDto {
   referralId?: string;
 
   @IsString()
-  paymentMethod: string; // bkash, nagad, rocket
+  paymentMethod: string; // eps, bkash, nagad, rocket
 
+  @IsOptional()
   @IsString()
-  senderAccount: string; // REQUIRED - the bKash number that sent money
+  senderAccount?: string; // Optional for EPS gateway; required for legacy manual send-money
 
   // transactionId removed - no longer needed
 }

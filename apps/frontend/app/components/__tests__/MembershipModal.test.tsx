@@ -136,7 +136,6 @@ describe('MembershipModal', () => {
     await user.type(screen.getByLabelText(/National ID/), '1234567890');
     await user.type(screen.getByLabelText(/Permanent Address/), 'Test Address');
     await user.type(screen.getByLabelText(/Current Address/), 'Test Address');
-    await user.type(screen.getByLabelText(/Sender Account/), '01712345678');
 
     // Check agreement checkbox
     const checkbox = screen.getByRole('checkbox');
@@ -181,7 +180,6 @@ describe('MembershipModal', () => {
     await user.type(screen.getByLabelText(/National ID/), '1234567890');
     await user.type(screen.getByLabelText(/Permanent Address/), 'Test Address');
     await user.type(screen.getByLabelText(/Current Address/), 'Test Address');
-    await user.type(screen.getByLabelText(/Sender Account/), '01712345678');
 
     const checkbox = screen.getByRole('checkbox');
     await user.click(checkbox);

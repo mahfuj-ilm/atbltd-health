@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../lib/auth-context';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, KeyRound } from 'lucide-react';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.atbltd.health/api';
 
@@ -14,6 +14,13 @@ export default function ProfilePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [pwSuccess, setPwSuccess] = useState('');
+  const [pwError, setPwError] = useState('');
 
   useEffect(() => {
     if (user) {
@@ -45,6 +52,46 @@ export default function ProfilePage() {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError('');
+    setPwSuccess('');
+
+    if (newPassword.length < 6) {
+      setPwError('New password must be at least 6 characters long');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPwError('New password and confirmation do not match');
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      const res = await fetch(`${API_BASE}/auth/change-password`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Password change failed');
+
+      setPwSuccess('Password changed successfully');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err: unknown) {
+      setPwError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsChangingPassword(false);
     }
   };
 
@@ -102,6 +149,74 @@ export default function ProfilePage() {
           className="px-5 py-2.5 rounded-md bg-brand-red text-white text-sm font-medium disabled:opacity-50"
         >
           {isSaving ? 'Saving...' : 'Update Profile'}
+        </button>
+      </form>
+
+      {/* Change Password */}
+      <form
+        onSubmit={handlePasswordChange}
+        className="bg-white border border-gray-200 rounded-md p-6 space-y-4"
+      >
+        <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+          <KeyRound size={18} className="text-brand-blue" />
+          <h2 className="text-lg font-semibold text-brand-blue">Change Password</h2>
+        </div>
+
+        {pwSuccess && (
+          <div className="p-3 rounded-md bg-green-50 border border-green-200 text-green-700 text-sm flex items-center gap-2">
+            <CheckCircle2 size={15} /> {pwSuccess}
+          </div>
+        )}
+        {pwError && (
+          <div className="p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm">
+            {pwError}
+          </div>
+        )}
+
+        <div>
+          <label className="block text-gray-600 text-xs font-semibold mb-1.5">
+            Current Password *
+          </label>
+          <input
+            type="password"
+            required
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-md border border-gray-300 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-gray-600 text-xs font-semibold mb-1.5">
+            New Password *
+          </label>
+          <input
+            type="password"
+            required
+            minLength={6}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-md border border-gray-300 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-gray-600 text-xs font-semibold mb-1.5">
+            Confirm New Password *
+          </label>
+          <input
+            type="password"
+            required
+            minLength={6}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-md border border-gray-300 text-sm"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={isChangingPassword}
+          className="px-5 py-2.5 rounded-md bg-brand-blue text-white text-sm font-medium disabled:opacity-50"
+        >
+          {isChangingPassword ? 'Updating...' : 'Change Password'}
         </button>
       </form>
     </div>
