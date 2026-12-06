@@ -19,6 +19,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { CustomLoggerModule } from './modules/logger/logger.module';
 import { ReportModule } from './modules/report/report.module';
+import { EpsModule } from './modules/eps/eps.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { ReportModule } from './modules/report/report.module';
     NotificationModule,
     SmsModule,
     ReportModule,
+    EpsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -5,7 +5,7 @@ import { FormEvent } from 'react';
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.atbltd.health/api';
 
 type EnrollmentStep = 'details' | 'verification' | 'complete';
-type PaymentMethod = 'bkash' | 'nagad' | 'rocket';
+type PaymentMethod = 'eps' | 'bkash' | 'nagad' | 'rocket';
 
 interface MembershipFormOptions {
   fullName: string;
@@ -83,7 +83,14 @@ export function useMembershipForm(options: MembershipFormOptions) {
           senderAccount: senderAccount || phone,
         }),
       });
-      if (!response.ok) throw new Error(await readError(response, 'Registration failed'));
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Registration failed');
+
+      if (data.redirectUrl) {
+        window.location.assign(data.redirectUrl);
+        return;
+      }
+
       setStep('complete');
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'An unexpected error occurred');

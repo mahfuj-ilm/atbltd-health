@@ -54,6 +54,18 @@ export class Payment {
   @Column({ nullable: true })
   transactionId: string;
 
+  @Column({ nullable: true, unique: true })
+  merchantTransactionId: string;
+
+  @Column({ nullable: true })
+  epsTransactionId: string;
+
+  @Column({ nullable: true })
+  financialEntity: string;
+
+  @Column({ type: 'jsonb', nullable: true })
+  gatewayResponse: Record<string, unknown> | null;
+
   @Column({ nullable: true })
   senderAccount: string; // Phone number or account that sent payment
 

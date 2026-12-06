@@ -5,6 +5,7 @@ import {
   BadRequestException,
   InternalServerErrorException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
@@ -24,6 +25,7 @@ import { NotificationService } from '../notification/notification.service';
 import { NotificationType } from '../../entities/notification.entity';
 import { OtpService } from './otp.service';
 import { PaymentRoutingService } from './payment-routing.service';
+import { EpsService } from '../eps/eps.service';
 
 @Injectable()
 export class AuthService {
@@ -54,6 +56,7 @@ export class AuthService {
     private readonly notificationService: NotificationService,
     private readonly otpService: OtpService,
     private readonly paymentRoutingService: PaymentRoutingService,
+    @Optional() private readonly epsService?: EpsService,
   ) {}
 
   /**
@@ -64,6 +67,8 @@ export class AuthService {
     message: string;
     memberId?: string;
     temporaryPassword?: string;
+    redirectUrl?: string;
+    merchantTransactionId?: string;
   }> {
     if (registerDto.nid) {
       const existingNid = await this.userRepository.findOne({
@@ -135,17 +140,23 @@ export class AuthService {
 
       await queryRunner.manager.save(membership);
 
+      const isEps = registerDto.paymentMethod === 'eps';
+      const merchantTransactionId = isEps
+        ? `EPS${Date.now()}${Math.floor(1000 + Math.random() * 9000)}`
+        : undefined;
+
       const payment = this.paymentRepository.create({
         userId: savedUser.id,
         paymentType: PaymentType.MEMBERSHIP_FEE,
         amount: 1000.0,
         method: registerDto.paymentMethod,
         senderAccount: registerDto.senderAccount || registerDto.mobileNumber,
-        recipientAccount: recipientAccount,
+        recipientAccount: isEps ? 'eps_gateway' : recipientAccount,
+        merchantTransactionId,
         status: PaymentStatus.PENDING,
       });
 
-      await queryRunner.manager.save(payment);
+      const savedPayment = await queryRunner.manager.save(payment);
 
       const auditLog = this.auditLogRepository.create({
         action: 'USER_REGISTERED',
@@ -173,6 +184,30 @@ export class AuthService {
       }
 
       await queryRunner.commitTransaction();
+
+      if (isEps && merchantTransactionId && this.epsService?.isConfigured()) {
+        const epsInit = await this.epsService.initializePayment({
+          merchantTransactionId,
+          customerOrderId: savedUser.memberId,
+          totalAmount: 1000,
+          customerName: savedUser.fullName,
+          customerPhone: savedUser.mobileNumber,
+          customerEmail: savedUser.email,
+          customerAddress: savedUser.currentAddress || savedUser.permanentAddress,
+        });
+
+        savedPayment.epsTransactionId = epsInit.transactionId;
+        await this.paymentRepository.save(savedPayment);
+
+        return {
+          success: true,
+          message: 'Redirecting to EPS payment gateway...',
+          memberId: savedUser.memberId,
+          temporaryPassword,
+          redirectUrl: epsInit.redirectUrl,
+          merchantTransactionId,
+        };
+      }
 
       return {
         success: true,
@@ -458,6 +493,35 @@ export class AuthService {
     if (data.fullName) user.fullName = data.fullName;
 
     return this.userRepository.save(user);
+  }
+
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const isValid = await bcrypt.compare(currentPassword, user.password);
+    if (!isValid) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    user.password = await bcrypt.hash(newPassword, 12);
+    await this.userRepository.save(user);
+
+    await this.auditLogRepository.save({
+      performedById: userId,
+      action: 'PASSWORD_CHANGED',
+      entity: 'User',
+      entityId: userId,
+    });
+
+    return { message: 'Password changed successfully' };
   }
 
   private async generateMemberId(queryRunner: any): Promise<string> {
