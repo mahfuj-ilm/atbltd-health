@@ -41,9 +41,13 @@ export class AgentController {
    * GET /api/agents — Get all agents (Admin only)
    */
   @Get()
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.GENERAL_MANAGER, UserRole.OWNER)
   async getAllAgents(@CurrentUser() user: JwtPayload) {
-    if (user.role === UserRole.SUPER_ADMIN || user.role === UserRole.ADMIN) {
+    if (
+      user.role === UserRole.SUPER_ADMIN ||
+      user.role === UserRole.ADMIN ||
+      user.role === UserRole.GENERAL_MANAGER
+    ) {
       return this.agentService.getAgentsOnly(); // New method
     }
     const agent = await this.agentService.getAgentByUserId(user.sub);
@@ -75,7 +79,7 @@ export class AgentController {
    * PUT /api/agents/:id/deactivate — Deactivate an agent
    */
   @Put(':id/deactivate')
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.GENERAL_MANAGER, UserRole.OWNER)
   async deactivateAgent(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.agentApprovalService.requestDeactivation(id, user.sub, user.role);
   }
@@ -94,22 +98,22 @@ export class AgentController {
    * GET /api/agents/pending-approvals — SA/Admin
    */
   @Get('pending-approvals')
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.GENERAL_MANAGER)
   async getPendingApprovals(@CurrentUser() user: JwtPayload) {
     return this.agentApprovalService.getPendingApprovals(user.role);
   }
 
   /**
-   * PUT /api/agents/:id/approve — SA/Admin
+   * PUT /api/agents/:id/approve — SA/Admin/GM
    */
   @Put(':id/approve')
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.GENERAL_MANAGER)
   async approveAgent(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.agentApprovalService.approveAgent(id, user.sub, user.role);
   }
 
   @Put(':id/decline')
-  @Roles(UserRole.SUPER_ADMIN)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
   async declineAgent(
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,
@@ -119,25 +123,25 @@ export class AgentController {
   }
 
   /**
-   * PUT /api/agents/:id/request-deactivation — SA/Admin/Owner
+   * PUT /api/agents/:id/request-deactivation — SA/Admin/GM/Owner
    */
   @Put(':id/request-deactivation')
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.GENERAL_MANAGER, UserRole.OWNER)
   async requestDeactivation(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.agentApprovalService.requestDeactivation(id, user.sub, user.role);
   }
 
   /**
-   * PUT /api/agents/:id/approve-deactivation — SA/Admin
+   * PUT /api/agents/:id/approve-deactivation — SA/Admin/GM
    */
   @Put(':id/approve-deactivation')
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.GENERAL_MANAGER)
   async approveDeactivation(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.agentApprovalService.approveDeactivation(id, user.sub, user.role);
   }
 
   @Put(':id/decline-deactivation')
-  @Roles(UserRole.SUPER_ADMIN)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
   async declineDeactivation(
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,

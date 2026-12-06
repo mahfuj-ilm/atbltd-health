@@ -30,7 +30,12 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
   private getSessionDuration(role: UserRole): '8h' | '12h' {
-    return role === UserRole.SUPER_ADMIN || role === UserRole.ADMIN ? '8h' : '12h';
+    return role === UserRole.SUPER_ADMIN ||
+      role === UserRole.ADMIN ||
+      role === UserRole.GENERAL_MANAGER ||
+      role === UserRole.ASSISTANT_GENERAL_MANAGER
+      ? '8h'
+      : '12h';
   }
 
   constructor(

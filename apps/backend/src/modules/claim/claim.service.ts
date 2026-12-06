@@ -95,7 +95,7 @@ export class ClaimService {
 
     // Notify admins
     await this.notificationService.notifyRoles(
-      [UserRole.ADMIN, UserRole.OWNER],
+      [UserRole.ASSISTANT_GENERAL_MANAGER, UserRole.ADMIN, UserRole.OWNER],
       NotificationType.CLAIM_SUBMITTED,
       'New ATB Benefit Application',
       `${savedClaim.surgeryType} - ${savedClaim.hospitalName} by ${savedClaim.memberId}`,
@@ -177,11 +177,11 @@ export class ClaimService {
     if (status) where.status = status;
     if (memberId) where.memberId = memberId;
 
-    if (reviewerRole === UserRole.ADMIN) {
-      // Admin sees unreviewed claims
+    if (reviewerRole === UserRole.ADMIN || reviewerRole === UserRole.ASSISTANT_GENERAL_MANAGER) {
+      // AGM / Admin sees unreviewed claims (first verifier / maker)
       where.reviewedBy = IsNull();
-    } else if (reviewerRole === UserRole.SUPER_ADMIN) {
-      // SA sees claims reviewed by Admin but not finally approved
+    } else if (reviewerRole === UserRole.SUPER_ADMIN || reviewerRole === UserRole.GENERAL_MANAGER) {
+      // GM / SA sees claims reviewed by AGM/Admin awaiting final approval
       where.reviewedBy = Not(IsNull());
       where.checkerApprovedBy = IsNull();
     }
@@ -225,32 +225,45 @@ export class ClaimService {
     // Validate status transition
     this.validateStatusTransition(claim.status, newStatus);
 
-    // Maker-Checker: APPROVED requires two admins
+    // Maker-Checker: APPROVED requires two verifiers (AGM -> GM, or Admin -> SA)
     if (newStatus === ClaimStatus.APPROVED) {
       if (adminRole === UserRole.SUPER_ADMIN) {
         // SA directly approves (Checker + Maker combined for SA)
         claim.status = ClaimStatus.APPROVED;
-        claim.approvedBy = adminId;
+        claim.approvedBy = claim.approvedBy || adminId;
         claim.checkerApprovedBy = adminId;
-        claim.reviewedBy = adminId;
-        claim.reviewedAt = new Date();
+        claim.reviewedBy = claim.reviewedBy || adminId;
+        claim.reviewedAt = claim.reviewedAt || new Date();
         claim.approvedAmount = data?.approvedAmount || claim.claimedAmount;
         if (data?.notes) claim.notes = data?.notes;
-      } else if (adminRole === UserRole.ADMIN) {
-        // Admin is Maker — first approval
+      } else if (adminRole === UserRole.GENERAL_MANAGER) {
+        // GM is Final Approver (Checker) after AGM verification
+        if (!claim.reviewedBy) {
+          throw new BadRequestException(
+            'Claim must be verified by Assistant General Manager before final approval.',
+          );
+        }
+        claim.status = ClaimStatus.APPROVED;
+        claim.checkerApprovedBy = adminId;
+        claim.approvedAmount = data?.approvedAmount || claim.approvedAmount || claim.claimedAmount;
+        if (data?.notes) claim.notes = data?.notes;
+      } else if (adminRole === UserRole.ADMIN || adminRole === UserRole.ASSISTANT_GENERAL_MANAGER) {
+        // AGM / Admin is Maker — first verification
         if (claim.reviewedBy === adminId) {
           throw new BadRequestException(
-            'You have already reviewed this application. Awaiting Super Admin final approval.',
+            'You have already reviewed this application. Awaiting General Manager final approval.',
           );
         }
         claim.reviewedBy = adminId;
         claim.reviewedAt = new Date();
         claim.approvedBy = adminId; // Maker
-        claim.status = ClaimStatus.UNDER_REVIEW; // Still needs SA
+        claim.status = ClaimStatus.UNDER_REVIEW; // Transferred to GM / SA
         claim.approvedAmount = data?.approvedAmount || claim.claimedAmount;
         if (data?.notes) claim.notes = data?.notes;
       } else {
-        throw new BadRequestException('Only Admin or Super Admin can approve');
+        throw new BadRequestException(
+          'Only Assistant General Manager, General Manager, Admin, or Super Admin can approve',
+        );
       }
     } else if (newStatus === ClaimStatus.REJECTED) {
       claim.status = ClaimStatus.REJECTED;
@@ -302,13 +315,18 @@ export class ClaimService {
 
     const updatedClaim = await this.claimRepository.save(claim);
 
-    // After saving updatedClaim, if Admin did first approval:
-    if (newStatus === ClaimStatus.APPROVED && adminRole === UserRole.ADMIN) {
+    // After saving updatedClaim, if AGM or Admin did first verification:
+    if (
+      newStatus === ClaimStatus.APPROVED &&
+      (adminRole === UserRole.ADMIN || adminRole === UserRole.ASSISTANT_GENERAL_MANAGER)
+    ) {
       await this.notificationService.notifyRoles(
-        [UserRole.SUPER_ADMIN],
+        [UserRole.GENERAL_MANAGER, UserRole.SUPER_ADMIN],
         NotificationType.CLAIM_STATUS_UPDATED,
         'Application Awaiting Final Approval',
-        `Application ${claimId.substring(0, 8)} reviewed by Admin. Needs SA approval.`,
+        `Application ${claimId.substring(0, 8)} verified by ${
+          adminRole === UserRole.ASSISTANT_GENERAL_MANAGER ? 'AGM' : 'Admin'
+        }. Needs GM final approval.`,
         '/admin/claims',
         claimId,
       );

@@ -37,6 +37,8 @@ import CreateAdminModal from './components/CreateAdminModal';
 const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin',
   admin: 'Admin',
+  general_manager: 'General Manager',
+  assistant_general_manager: 'Assistant General Manager',
   owner: 'Owner',
   agent: 'Agent',
 };
@@ -44,6 +46,8 @@ const ROLE_LABELS: Record<string, string> = {
 const ROLE_BADGES: Record<string, string> = {
   super_admin: 'bg-purple-100 text-purple-800 border border-purple-200',
   admin: 'bg-blue-100 text-blue-800 border border-blue-200',
+  general_manager: 'bg-indigo-100 text-indigo-800 border border-indigo-200',
+  assistant_general_manager: 'bg-cyan-100 text-cyan-800 border border-cyan-200',
   owner: 'bg-amber-100 text-amber-800 border border-amber-200',
   agent: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
 };
@@ -195,6 +199,8 @@ export default function StaffSettingsPage() {
             { id: 'all', label: 'All Staff' },
             { id: 'super_admin', label: 'Super Admins' },
             { id: 'admin', label: 'Admins' },
+            { id: 'general_manager', label: 'GMs' },
+            { id: 'assistant_general_manager', label: 'AGMs' },
             { id: 'owner', label: 'Owners' },
             { id: 'agent', label: 'Agents' },
           ].map((tab) => (

@@ -47,7 +47,13 @@ export class ClaimController {
    */
   @Get('stats')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.OWNER)
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.GENERAL_MANAGER,
+    UserRole.ASSISTANT_GENERAL_MANAGER,
+    UserRole.OWNER,
+  )
   async getStats() {
     return this.claimService.getClaimStats();
   }
@@ -65,7 +71,12 @@ export class ClaimController {
    */
   @Get()
   @UseGuards(RolesGuard)
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.GENERAL_MANAGER,
+    UserRole.ASSISTANT_GENERAL_MANAGER,
+  )
   async getAllClaims(
     @CurrentUser() user: JwtPayload,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -95,7 +106,13 @@ export class ClaimController {
    */
   @Put(':id/status')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.OWNER)
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.GENERAL_MANAGER,
+    UserRole.ASSISTANT_GENERAL_MANAGER,
+    UserRole.OWNER,
+  )
   async updateStatus(
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,

@@ -35,7 +35,18 @@ export class AgentApprovalService {
 
     if (!agent) throw new NotFoundException('Agent not found');
 
-    if (adminRole === UserRole.SUPER_ADMIN) {
+    const isOwner = agent.user?.role === UserRole.OWNER;
+
+    if (adminRole === UserRole.GENERAL_MANAGER) {
+      if (isOwner) {
+        throw new ForbiddenException('Only Admin or Super Admin can verify Owners');
+      }
+      if (agent.approvalStatus === AgentApprovalStatus.PENDING) {
+        agent.approvalStatus = AgentApprovalStatus.APPROVED_BY_GM;
+      } else {
+        throw new BadRequestException('Invalid approval state');
+      }
+    } else if (adminRole === UserRole.SUPER_ADMIN) {
       agent.approvalStatus = AgentApprovalStatus.ACTIVE;
       agent.isActive = true;
       if (agent.user) {
@@ -43,23 +54,27 @@ export class AgentApprovalService {
         await this.userRepository.save(agent.user);
       }
     } else if (adminRole === UserRole.ADMIN) {
-      if (agent.approvalStatus === AgentApprovalStatus.PENDING) {
+      if (!isOwner && agent.approvalStatus === AgentApprovalStatus.APPROVED_BY_GM) {
+        // Admin is final approver for Agents verified by GM
+        agent.approvalStatus = AgentApprovalStatus.ACTIVE;
+        agent.isActive = true;
+        if (agent.user) {
+          agent.user.isActive = true;
+          await this.userRepository.save(agent.user);
+        }
+      } else if (agent.approvalStatus === AgentApprovalStatus.PENDING) {
         agent.approvalStatus = AgentApprovalStatus.APPROVED_BY_ADMIN;
       } else {
         throw new BadRequestException('Invalid approval state');
       }
     } else {
-      throw new BadRequestException('Only Admin or Super Admin can approve');
+      throw new BadRequestException('Only General Manager, Admin, or Super Admin can approve');
     }
 
     const saved = await this.agentRepository.save(agent);
 
-    // SMS on SA final approval
-    if (
-      adminRole === UserRole.SUPER_ADMIN &&
-      saved.approvalStatus === AgentApprovalStatus.ACTIVE &&
-      saved.user?.mobileNumber
-    ) {
+    // SMS on final approval (ACTIVE)
+    if (saved.approvalStatus === AgentApprovalStatus.ACTIVE && saved.user?.mobileNumber) {
       const password = saved.plainPassword || 'Contact support';
       if (saved.user.role === UserRole.OWNER) {
         await this.smsService.sendSms(
@@ -78,25 +93,37 @@ export class AgentApprovalService {
 
     // Notifications
     if (
+      adminRole === UserRole.GENERAL_MANAGER &&
+      saved.approvalStatus === AgentApprovalStatus.APPROVED_BY_GM
+    ) {
+      await this.notificationService.notifyRoles(
+        [UserRole.ADMIN, UserRole.SUPER_ADMIN],
+        NotificationType.SYSTEM_ALERT,
+        'Agent Verified by GM — Final Approval Needed',
+        `${saved.agentCode} verified by General Manager. Admin/SA final approval required.`,
+        '/admin/approvals',
+        agentId,
+      );
+    } else if (
       adminRole === UserRole.ADMIN &&
       saved.approvalStatus === AgentApprovalStatus.APPROVED_BY_ADMIN
     ) {
       await this.notificationService.notifyRoles(
         [UserRole.SUPER_ADMIN],
         NotificationType.SYSTEM_ALERT,
-        'Agent Approved by Admin — Final Approval Needed',
+        'Approved by Admin — Final Approval Needed',
         `${saved.agentCode} approved by Admin. SA final approval required.`,
         '/admin/approvals',
         agentId,
       );
     }
 
-    if (adminRole === UserRole.SUPER_ADMIN) {
+    if (saved.approvalStatus === AgentApprovalStatus.ACTIVE) {
       await this.notificationService.notifyRoles(
-        [UserRole.ADMIN],
+        [UserRole.ADMIN, UserRole.GENERAL_MANAGER],
         NotificationType.SYSTEM_ALERT,
         'Agent Fully Approved',
-        `${saved.agentCode} has been fully approved by SA.`,
+        `${saved.agentCode} has been fully approved.`,
         '/admin/agents',
         agentId,
       );
@@ -123,8 +150,8 @@ export class AgentApprovalService {
     adminRole: string,
     reason?: string,
   ): Promise<Agent> {
-    if (adminRole !== UserRole.SUPER_ADMIN) {
-      throw new ForbiddenException('Only Super Admin can decline final approvals');
+    if (adminRole !== UserRole.SUPER_ADMIN && adminRole !== UserRole.ADMIN) {
+      throw new ForbiddenException('Only Admin or Super Admin can decline final approvals');
     }
 
     const agent = await this.agentRepository.findOne({
@@ -133,7 +160,14 @@ export class AgentApprovalService {
     });
 
     if (!agent) throw new NotFoundException('Agent not found');
-    if (agent.approvalStatus !== AgentApprovalStatus.APPROVED_BY_ADMIN) {
+    const isOwner = agent.user?.role === UserRole.OWNER;
+    if (isOwner && adminRole !== UserRole.SUPER_ADMIN) {
+      throw new ForbiddenException('Only Super Admin can decline Owner approvals');
+    }
+    if (
+      agent.approvalStatus !== AgentApprovalStatus.APPROVED_BY_ADMIN &&
+      agent.approvalStatus !== AgentApprovalStatus.APPROVED_BY_GM
+    ) {
       throw new BadRequestException('Agent is not awaiting final approval');
     }
 
@@ -175,7 +209,7 @@ export class AgentApprovalService {
         agent.user.isActive = false;
         await this.userRepository.save(agent.user);
       }
-    } else if (requesterRole === UserRole.ADMIN) {
+    } else if (requesterRole === UserRole.ADMIN || requesterRole === UserRole.GENERAL_MANAGER) {
       agent.approvalStatus = AgentApprovalStatus.DEACTIVATION_PENDING;
     } else if (requesterRole === UserRole.OWNER) {
       if (agent.parentAgentId !== requesterId) {
@@ -197,7 +231,14 @@ export class AgentApprovalService {
 
     if (!agent) throw new NotFoundException('Agent not found');
 
-    if (adminRole === UserRole.SUPER_ADMIN) {
+    const isOwner = agent.user?.role === UserRole.OWNER;
+
+    if (adminRole === UserRole.GENERAL_MANAGER) {
+      if (isOwner) {
+        throw new ForbiddenException('Only Admin or Super Admin can verify Owners');
+      }
+      agent.approvalStatus = AgentApprovalStatus.DEACTIVATION_APPROVED_BY_GM;
+    } else if (adminRole === UserRole.SUPER_ADMIN) {
       agent.approvalStatus = AgentApprovalStatus.DEACTIVATED;
       agent.isActive = false;
       if (agent.user) {
@@ -205,9 +246,20 @@ export class AgentApprovalService {
         await this.userRepository.save(agent.user);
       }
     } else if (adminRole === UserRole.ADMIN) {
-      agent.approvalStatus = AgentApprovalStatus.DEACTIVATION_APPROVED_BY_ADMIN;
+      if (!isOwner && agent.approvalStatus === AgentApprovalStatus.DEACTIVATION_APPROVED_BY_GM) {
+        agent.approvalStatus = AgentApprovalStatus.DEACTIVATED;
+        agent.isActive = false;
+        if (agent.user) {
+          agent.user.isActive = false;
+          await this.userRepository.save(agent.user);
+        }
+      } else {
+        agent.approvalStatus = AgentApprovalStatus.DEACTIVATION_APPROVED_BY_ADMIN;
+      }
     } else {
-      throw new BadRequestException('Only Admin or Super Admin can approve deactivation');
+      throw new BadRequestException(
+        'Only General Manager, Admin, or Super Admin can approve deactivation',
+      );
     }
 
     return this.agentRepository.save(agent);
@@ -219,8 +271,8 @@ export class AgentApprovalService {
     adminRole: string,
     reason?: string,
   ): Promise<Agent> {
-    if (adminRole !== UserRole.SUPER_ADMIN) {
-      throw new ForbiddenException('Only Super Admin can decline final approvals');
+    if (adminRole !== UserRole.SUPER_ADMIN && adminRole !== UserRole.ADMIN) {
+      throw new ForbiddenException('Only Admin or Super Admin can decline final approvals');
     }
 
     const agent = await this.agentRepository.findOne({
@@ -229,7 +281,10 @@ export class AgentApprovalService {
     });
 
     if (!agent) throw new NotFoundException('Agent not found');
-    if (agent.approvalStatus !== AgentApprovalStatus.DEACTIVATION_APPROVED_BY_ADMIN) {
+    if (
+      agent.approvalStatus !== AgentApprovalStatus.DEACTIVATION_APPROVED_BY_ADMIN &&
+      agent.approvalStatus !== AgentApprovalStatus.DEACTIVATION_APPROVED_BY_GM
+    ) {
       throw new BadRequestException('Deactivation is not awaiting final approval');
     }
 
@@ -259,26 +314,73 @@ export class AgentApprovalService {
     let createWhere: any[] = [];
     let deactivationWhere: any[] = [];
 
-    if (userRole === UserRole.ADMIN) {
+    if (userRole === UserRole.GENERAL_MANAGER) {
       createWhere = [{ approvalStatus: AgentApprovalStatus.PENDING }];
       deactivationWhere = [{ approvalStatus: AgentApprovalStatus.DEACTIVATION_PENDING }];
+    } else if (userRole === UserRole.ADMIN) {
+      createWhere = [
+        { approvalStatus: AgentApprovalStatus.APPROVED_BY_GM },
+        { approvalStatus: AgentApprovalStatus.PENDING },
+      ];
+      deactivationWhere = [
+        { approvalStatus: AgentApprovalStatus.DEACTIVATION_APPROVED_BY_GM },
+        { approvalStatus: AgentApprovalStatus.DEACTIVATION_PENDING },
+      ];
     } else if (userRole === UserRole.SUPER_ADMIN) {
-      createWhere = [{ approvalStatus: AgentApprovalStatus.APPROVED_BY_ADMIN }];
-      deactivationWhere = [{ approvalStatus: AgentApprovalStatus.DEACTIVATION_APPROVED_BY_ADMIN }];
+      createWhere = [
+        { approvalStatus: AgentApprovalStatus.APPROVED_BY_GM },
+        { approvalStatus: AgentApprovalStatus.APPROVED_BY_ADMIN },
+      ];
+      deactivationWhere = [
+        { approvalStatus: AgentApprovalStatus.DEACTIVATION_APPROVED_BY_GM },
+        { approvalStatus: AgentApprovalStatus.DEACTIVATION_APPROVED_BY_ADMIN },
+      ];
     }
 
-    const pendingCreates = await this.agentRepository.find({
+    const rawCreates = await this.agentRepository.find({
       where: createWhere,
       relations: ['user', 'parentAgent', 'parentAgent.user'],
       order: { createdAt: 'DESC' },
     });
 
-    const pendingDeactivations = await this.agentRepository.find({
+    const rawDeactivations = await this.agentRepository.find({
       where: deactivationWhere,
       relations: ['user'],
       order: { updatedAt: 'DESC' },
     });
 
-    return { pendingCreates, pendingDeactivations };
+    const filterByRoleScope = (items: Agent[], isDeactivation: boolean) =>
+      items.filter((a) => {
+        const targetRole = a.user?.role;
+        if (userRole === UserRole.GENERAL_MANAGER) {
+          return targetRole === UserRole.AGENT;
+        }
+        if (userRole === UserRole.ADMIN) {
+          const gmStatus = isDeactivation
+            ? AgentApprovalStatus.DEACTIVATION_APPROVED_BY_GM
+            : AgentApprovalStatus.APPROVED_BY_GM;
+          const pendingStatus = isDeactivation
+            ? AgentApprovalStatus.DEACTIVATION_PENDING
+            : AgentApprovalStatus.PENDING;
+          if (targetRole === UserRole.AGENT) return a.approvalStatus === gmStatus;
+          if (targetRole === UserRole.OWNER) return a.approvalStatus === pendingStatus;
+          return false;
+        }
+        if (userRole === UserRole.SUPER_ADMIN) {
+          if (targetRole === UserRole.OWNER) {
+            const adminStatus = isDeactivation
+              ? AgentApprovalStatus.DEACTIVATION_APPROVED_BY_ADMIN
+              : AgentApprovalStatus.APPROVED_BY_ADMIN;
+            return a.approvalStatus === adminStatus;
+          }
+          return true;
+        }
+        return false;
+      });
+
+    return {
+      pendingCreates: filterByRoleScope(rawCreates, false),
+      pendingDeactivations: filterByRoleScope(rawDeactivations, true),
+    };
   }
 }

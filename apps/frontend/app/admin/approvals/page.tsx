@@ -24,6 +24,9 @@ interface PendingAgent {
 export default function ApprovalsPage() {
   const { token, user } = useAuth();
   const isSuperAdmin = user?.role === 'super_admin';
+  const isAdmin = user?.role === 'admin';
+  const isGM = user?.role === 'general_manager';
+  const canDecline = isSuperAdmin || isAdmin;
   const [pendingCreates, setPendingCreates] = useState<PendingAgent[]>([]);
   const [pendingDeactivations, setPendingDeactivations] = useState<PendingAgent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -130,12 +133,18 @@ export default function ApprovalsPage() {
     <div className="space-y-6 max-w-[1400px] mx-auto">
       <div>
         <h1 className="text-2xl font-bold text-brand-blue">
-          {isSuperAdmin ? 'Final Approvals' : 'Pending Checks'}
+          {isSuperAdmin
+            ? 'Final Approvals'
+            : isGM
+              ? 'Agent Verification (First Approval)'
+              : 'Approvals & Owner Verification'}
         </h1>
         <p className="text-gray-500 text-sm mt-0.5">
           {isSuperAdmin
-            ? 'Items approved by Admin awaiting your final approval'
-            : 'Items awaiting your check before forwarding to Super Admin'}
+            ? 'Items awaiting your final approval'
+            : isGM
+              ? 'New agents awaiting your verification before forwarding to Admin'
+              : 'Agents verified by GM awaiting final approval, and Owners awaiting your verification'}
         </p>
       </div>
 
@@ -204,7 +213,7 @@ export default function ApprovalsPage() {
                       >
                         Approve
                       </button>
-                      {isSuperAdmin && (
+                      {canDecline && (
                         <button
                           onClick={() => handleDecline(agent.id)}
                           className="px-3 py-1.5 rounded bg-red-600 text-white text-xs font-medium hover:bg-red-700"

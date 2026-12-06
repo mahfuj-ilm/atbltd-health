@@ -64,7 +64,12 @@ export class ClaimDocumentService {
     const updatedClaim = await this.claimRepository.save(claim);
 
     await this.notificationService.notifyRoles(
-      [UserRole.SUPER_ADMIN, UserRole.ADMIN],
+      [
+        UserRole.SUPER_ADMIN,
+        UserRole.ADMIN,
+        UserRole.GENERAL_MANAGER,
+        UserRole.ASSISTANT_GENERAL_MANAGER,
+      ],
       NotificationType.CLAIM_STATUS_UPDATED,
       'Documents Uploaded',
       `${documents.length} document(s) uploaded for application ${claimId.substring(0, 8)}`,
