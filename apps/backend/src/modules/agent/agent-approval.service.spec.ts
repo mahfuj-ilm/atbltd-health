@@ -323,10 +323,10 @@ describe('AgentApprovalService', () => {
       );
     });
 
-    it('should reject a decline by a non-Super Admin', async () => {
-      await expect(service.declineAgent('agent-1', 'admin-1', UserRole.ADMIN)).rejects.toThrow(
-        ForbiddenException,
-      );
+    it('should reject a decline by a non-Admin/Super Admin', async () => {
+      await expect(
+        service.declineAgent('agent-1', 'gm-1', UserRole.GENERAL_MANAGER),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should reject declining an agent in the wrong state', async () => {
@@ -365,9 +365,9 @@ describe('AgentApprovalService', () => {
       );
     });
 
-    it('should reject declining deactivation by a non-Super Admin', async () => {
+    it('should reject declining deactivation by a non-Admin/Super Admin', async () => {
       await expect(
-        service.declineDeactivation('agent-1', 'admin-1', UserRole.ADMIN),
+        service.declineDeactivation('agent-1', 'gm-1', UserRole.GENERAL_MANAGER),
       ).rejects.toThrow(ForbiddenException);
     });
 

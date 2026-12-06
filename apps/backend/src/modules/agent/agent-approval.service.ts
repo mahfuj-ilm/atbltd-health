@@ -74,10 +74,7 @@ export class AgentApprovalService {
     const saved = await this.agentRepository.save(agent);
 
     // SMS on final approval (ACTIVE)
-    if (
-      saved.approvalStatus === AgentApprovalStatus.ACTIVE &&
-      saved.user?.mobileNumber
-    ) {
+    if (saved.approvalStatus === AgentApprovalStatus.ACTIVE && saved.user?.mobileNumber) {
       const password = saved.plainPassword || 'Contact support';
       if (saved.user.role === UserRole.OWNER) {
         await this.smsService.sendSms(
@@ -260,7 +257,9 @@ export class AgentApprovalService {
         agent.approvalStatus = AgentApprovalStatus.DEACTIVATION_APPROVED_BY_ADMIN;
       }
     } else {
-      throw new BadRequestException('Only General Manager, Admin, or Super Admin can approve deactivation');
+      throw new BadRequestException(
+        'Only General Manager, Admin, or Super Admin can approve deactivation',
+      );
     }
 
     return this.agentRepository.save(agent);

@@ -181,7 +181,9 @@ describe('ClaimService Queries & Role Workflow Branches', () => {
 
       await expect(
         service.updateClaimStatus('claim-1', ClaimStatus.APPROVED, 'agent-1', UserRole.AGENT),
-      ).rejects.toThrow('Only Admin or Super Admin can approve');
+      ).rejects.toThrow(
+        'Only Assistant General Manager, General Manager, Admin, or Super Admin can approve',
+      );
     });
 
     it('throws BadRequestException when invalid transition attempted', async () => {

@@ -9,7 +9,14 @@ interface User {
   id?: string;
   memberId: string;
   fullName: string;
-  role: 'super_admin' | 'admin' | 'owner' | 'agent' | 'member';
+  role:
+    | 'super_admin'
+    | 'admin'
+    | 'general_manager'
+    | 'assistant_general_manager'
+    | 'owner'
+    | 'agent'
+    | 'member';
   isActive: boolean;
   mobileNumber?: string;
 }

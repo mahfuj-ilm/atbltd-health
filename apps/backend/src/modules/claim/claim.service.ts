@@ -247,10 +247,7 @@ export class ClaimService {
         claim.checkerApprovedBy = adminId;
         claim.approvedAmount = data?.approvedAmount || claim.approvedAmount || claim.claimedAmount;
         if (data?.notes) claim.notes = data?.notes;
-      } else if (
-        adminRole === UserRole.ADMIN ||
-        adminRole === UserRole.ASSISTANT_GENERAL_MANAGER
-      ) {
+      } else if (adminRole === UserRole.ADMIN || adminRole === UserRole.ASSISTANT_GENERAL_MANAGER) {
         // AGM / Admin is Maker — first verification
         if (claim.reviewedBy === adminId) {
           throw new BadRequestException(
