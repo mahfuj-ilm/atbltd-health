@@ -29,6 +29,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (identifier: string, password: string) => Promise<void>;
   memberLogin: (memberId: string) => Promise<void>;
+  setSession: (accessToken: string, userData: User) => void;
   logout: () => void;
 }
 
@@ -117,6 +118,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setSession = useCallback((accessToken: string, userData: User) => {
+    setToken(accessToken);
+    setUser(userData);
+    localStorage.setItem('atb_token', accessToken);
+    localStorage.setItem('atb_user', JSON.stringify(userData));
+  }, []);
+
   const logout = useCallback(() => {
     setToken(null);
     setUser(null);
@@ -134,6 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isRestored,
         login,
         memberLogin,
+        setSession,
         logout,
       }}
     >
