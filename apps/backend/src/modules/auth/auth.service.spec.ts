@@ -55,7 +55,7 @@ describe('AuthService', () => {
           select: jest.fn().mockReturnThis(),
           from: jest.fn().mockReturnThis(),
           where: jest.fn().mockReturnThis(),
-          getRawOne: jest.fn().mockResolvedValue({ maxId: 'ATB-26-ME-05' }),
+          getRawOne: jest.fn().mockResolvedValue({ maxId: 'STBLME005' }),
         }),
       },
     }),

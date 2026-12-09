@@ -34,10 +34,10 @@ export class AgentService {
   /**
    * Generate password: first 3 letters of name (lowercase) + last 6 digits of mobile
    */
-  private generatePassword(fullName: string, mobileNumber: string): string {
-    const namePart = fullName.replace(/\s+/g, '').substring(0, 3).toLowerCase();
+  private generatePassword(_fullName: string, mobileNumber: string, role?: string): string {
+    const prefix = role === UserRole.OWNER ? 'own' : 'age';
     const mobilePart = mobileNumber.replace(/\D/g, '').slice(-6);
-    return `${namePart}${mobilePart}`;
+    return `${prefix}${mobilePart}`;
   }
 
   /**
@@ -91,7 +91,7 @@ export class AgentService {
     const memberId = await this.generateAgentMemberId(data.role);
 
     // AUTO-GENERATE PASSWORD: first 3 letters of name + last 6 digits of mobile
-    const autoPassword = this.generatePassword(data.fullName, data.mobileNumber);
+    const autoPassword = this.generatePassword(data.fullName, data.mobileNumber, data.role);
     const hashedPassword = await bcrypt.hash(autoPassword, 12);
 
     // Find the creator
@@ -286,8 +286,6 @@ export class AgentService {
   }
 
   private async generateAgentMemberId(role: string): Promise<string> {
-    const currentYear = new Date().getFullYear().toString().slice(-2);
-
     let prefix = '';
     switch (role) {
       case 'admin':
@@ -306,6 +304,6 @@ export class AgentService {
     const count = await this.userRepository.count({
       where: { role: role as UserRole },
     });
-    return `ATB-${currentYear}-${prefix}-${count + 1}`;
+    return `STBL${prefix}${String(count + 1).padStart(3, '0')}`;
   }
 }

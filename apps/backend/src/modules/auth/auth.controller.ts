@@ -110,7 +110,14 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   async updateProfile(
     @CurrentUser() user: JwtPayload,
-    @Body() body: { mobileNumber?: string; email?: string; fullName?: string },
+    @Body()
+    body: {
+      mobileNumber?: string;
+      secondaryMobileNumber?: string | null;
+      primaryMobileActive?: boolean;
+      email?: string;
+      fullName?: string;
+    },
   ) {
     return this.authService.updateProfile(user.sub, body);
   }

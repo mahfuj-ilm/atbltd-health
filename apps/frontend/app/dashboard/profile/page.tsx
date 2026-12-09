@@ -17,6 +17,14 @@ export default function ProfilePage() {
   const { token } = useAuth();
   const [profile, setProfile] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [secondaryMobileNumber, setSecondaryMobileNumber] = useState('');
+  const [primaryMobileActive, setPrimaryMobileActive] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState('');
+  const [saveErr, setSaveErr] = useState('');
+
+  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.atbltd.health/api';
 
   useEffect(() => {
     let cancelled = false;
@@ -24,7 +32,12 @@ export default function ProfilePage() {
       membershipApi
         .getDashboard(token)
         .then((data: any) => {
-          if (!cancelled) setProfile(data.profile);
+          if (!cancelled) {
+            setProfile(data.profile);
+            setMobileNumber(data.profile?.mobileNumber || '');
+            setSecondaryMobileNumber(data.profile?.secondaryMobileNumber || '');
+            setPrimaryMobileActive(data.profile?.primaryMobileActive !== false);
+          }
         })
         .finally(() => {
           if (!cancelled) setIsLoading(false);
@@ -36,6 +49,35 @@ export default function ProfilePage() {
       cancelled = true;
     };
   }, [token]);
+
+  const handleMobileSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setSaveMsg('');
+    setSaveErr('');
+    setIsSaving(true);
+    try {
+      const res = await fetch(`${API_BASE}/auth/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          mobileNumber,
+          secondaryMobileNumber: secondaryMobileNumber.trim() || null,
+          primaryMobileActive,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Update failed');
+      setSaveMsg('Mobile settings updated successfully');
+    } catch (err: unknown) {
+      setSaveErr(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -95,8 +137,64 @@ export default function ProfilePage() {
           </div>
         ))}
       </div>
+      <form
+        onSubmit={handleMobileSave}
+        className="bg-[#0c1425] border border-white/[0.06] rounded-xl p-6 space-y-4"
+      >
+        <h2 className="text-white text-sm font-semibold">Mobile Number Settings</h2>
+        {saveMsg && <p className="text-xs text-green-400">{saveMsg}</p>}
+        {saveErr && <p className="text-xs text-red-400">{saveErr}</p>}
+        <div>
+          <label className="block text-neutral-400 text-xs font-medium mb-1">
+            Primary Mobile Number
+          </label>
+          <input
+            required
+            value={mobileNumber}
+            onChange={(e) => setMobileNumber(e.target.value)}
+            className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-neutral-400 text-xs font-medium mb-1">
+            Second Mobile Number (Optional)
+          </label>
+          <input
+            value={secondaryMobileNumber}
+            onChange={(e) => setSecondaryMobileNumber(e.target.value)}
+            placeholder="01XXXXXXXXX"
+            className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm"
+          />
+        </div>
+        <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/10">
+          <div>
+            <p className="text-xs font-medium text-white">Primary Mobile Status</p>
+            <p className="text-[11px] text-neutral-400">
+              {primaryMobileActive
+                ? 'Primary mobile is active'
+                : 'Primary mobile is deactivated; secondary is active'}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!secondaryMobileNumber.trim() && primaryMobileActive}
+            onClick={() => setPrimaryMobileActive(!primaryMobileActive)}
+            className="px-3 py-1.5 rounded text-xs font-medium bg-white/10 text-white hover:bg-white/20 disabled:opacity-40"
+          >
+            {primaryMobileActive ? 'Deactivate Primary' : 'Activate Primary'}
+          </button>
+        </div>
+        <button
+          type="submit"
+          disabled={isSaving}
+          className="px-4 py-2 rounded-lg bg-[#D32F2F] text-white text-sm font-medium disabled:opacity-50"
+        >
+          {isSaving ? 'Saving...' : 'Save Mobile Settings'}
+        </button>
+      </form>
+
       <p className="text-neutral-600 text-xs text-center">
-        To update your information, please contact STBL support at 01774-538889.
+        To update other information, please contact STBL support at 01774-538889.
       </p>
     </div>
   );

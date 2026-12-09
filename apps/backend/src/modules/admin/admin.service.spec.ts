@@ -437,7 +437,7 @@ describe('AdminService', () => {
 
       expect(result.message).toBe('Admin account created successfully');
       expect(result.user.fullName).toBe('New Admin Officer');
-      expect(result.user.memberId).toMatch(/^ATB-\d{2}-AD-3$/);
+      expect(result.user.memberId).toBe('STBLAD003');
       expect((result.user as any).password).toBeUndefined();
       expect(mockAuditLogRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -461,8 +461,8 @@ describe('AdminService', () => {
       );
 
       expect(result.message).toBe('Admin account created successfully');
-      expect(result.temporaryPassword).toBe('sec345678');
-      expect(result.user.memberId).toMatch(/^ATB-\d{2}-AD-1$/);
+      expect(result.temporaryPassword).toBe('adm345678');
+      expect(result.user.memberId).toBe('STBLAD001');
     });
 
     it('throws ConflictException if mobile number already exists', async () => {

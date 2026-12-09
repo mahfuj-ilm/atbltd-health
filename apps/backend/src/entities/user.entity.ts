@@ -37,6 +37,12 @@ export class User {
   @Column({ unique: true })
   mobileNumber: string;
 
+  @Column({ nullable: true })
+  secondaryMobileNumber: string;
+
+  @Column({ default: true })
+  primaryMobileActive: boolean;
+
   @Column({ unique: true, nullable: true })
   email: string;
 
