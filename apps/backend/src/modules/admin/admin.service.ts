@@ -389,10 +389,22 @@ export class AdminService {
   /**
    * Helper to generate a default password: first 3 letters of name + last 6 digits of mobile
    */
-  private generatePassword(fullName: string, mobileNumber: string): string {
-    const namePart = fullName.replace(/\s+/g, '').substring(0, 3).toLowerCase();
+  private generatePassword(
+    _fullName: string,
+    mobileNumber: string,
+    role: UserRole = UserRole.ADMIN,
+  ): string {
+    const rolePasswordPrefixes: Partial<Record<UserRole, string>> = {
+      [UserRole.SUPER_ADMIN]: 'sys',
+      [UserRole.ADMIN]: 'adm',
+      [UserRole.GENERAL_MANAGER]: 'gm',
+      [UserRole.ASSISTANT_GENERAL_MANAGER]: 'agm',
+      [UserRole.OWNER]: 'own',
+      [UserRole.AGENT]: 'age',
+    };
+    const prefix = rolePasswordPrefixes[role] || 'adm';
     const mobilePart = mobileNumber.replace(/\D/g, '').slice(-6);
-    return `${namePart}${mobilePart}`;
+    return `${prefix}${mobilePart}`;
   }
 
   /**
@@ -432,13 +444,13 @@ export class AdminService {
     };
     const prefix = rolePrefixes[targetRole] || 'AD';
 
-    const currentYear = new Date().getFullYear().toString().slice(-2);
     const count = await this.userRepository.count({
       where: { role: targetRole },
     });
-    const memberId = `ATB-${currentYear}-${prefix}-${count + 1}`;
+    const memberId = `STBL${prefix}${String(count + 1).padStart(3, '0')}`;
 
-    const rawPassword = dto.password?.trim() || this.generatePassword(dto.fullName, mobile);
+    const rawPassword =
+      dto.password?.trim() || this.generatePassword(dto.fullName, mobile, targetRole);
     const hashedPassword = await bcrypt.hash(rawPassword, 12);
 
     const admin = this.userRepository.create({

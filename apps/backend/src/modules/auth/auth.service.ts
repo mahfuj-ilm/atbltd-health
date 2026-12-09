@@ -237,15 +237,28 @@ export class AuthService {
     };
   }> {
     const { identifier, password } = loginDto;
-    const normalizedIdentifier = identifier.includes('ATB') ? identifier.toUpperCase() : identifier;
+    const upperIdentifier = identifier.toUpperCase();
+    const normalizedIdentifier =
+      upperIdentifier.includes('ATB') || upperIdentifier.includes('STBL')
+        ? upperIdentifier
+        : identifier;
 
     let user = await this.userRepository.findOne({
       where: { memberId: normalizedIdentifier },
     });
 
     if (!user) {
-      user = await this.userRepository.findOne({
+      const primaryMatch = await this.userRepository.findOne({
         where: { mobileNumber: identifier },
+      });
+      if (primaryMatch && primaryMatch.primaryMobileActive !== false) {
+        user = primaryMatch;
+      }
+    }
+
+    if (!user) {
+      user = await this.userRepository.findOne({
+        where: { secondaryMobileNumber: identifier },
       });
     }
 
@@ -350,8 +363,8 @@ export class AuthService {
     };
   }> {
     let normalizedId = memberId.trim().toUpperCase();
-    if (!normalizedId.startsWith('ATB-')) {
-      normalizedId = `ATB-${normalizedId}`;
+    if (!normalizedId.startsWith('ATB-') && !normalizedId.startsWith('STBL')) {
+      normalizedId = normalizedId.includes('-') ? `ATB-${normalizedId}` : `STBL${normalizedId}`;
     }
 
     const user = await this.userRepository.findOne({
@@ -403,7 +416,12 @@ export class AuthService {
       throw new UnauthorizedException('Members do not use MFA');
     }
 
-    return this.otpService.sendStaffOtp(user.id, user.mobileNumber);
+    const activeMobile =
+      user.primaryMobileActive === false && user.secondaryMobileNumber
+        ? user.secondaryMobileNumber
+        : user.mobileNumber;
+
+    return this.otpService.sendStaffOtp(user.id, activeMobile);
   }
 
   /**
@@ -462,7 +480,13 @@ export class AuthService {
 
   async updateProfile(
     userId: string,
-    data: { mobileNumber?: string; email?: string; fullName?: string },
+    data: {
+      mobileNumber?: string;
+      secondaryMobileNumber?: string | null;
+      primaryMobileActive?: boolean;
+      email?: string;
+      fullName?: string;
+    },
   ): Promise<User> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
@@ -474,9 +498,40 @@ export class AuthService {
       const existing = await this.userRepository.findOne({
         where: { mobileNumber: data.mobileNumber },
       });
-      if (existing) {
+      if (existing && existing.id !== userId) {
         throw new ConflictException('This mobile number is already in use');
       }
+    }
+
+    if (data.secondaryMobileNumber !== undefined) {
+      const trimmedSecondary = data.secondaryMobileNumber?.trim() || null;
+      if (trimmedSecondary) {
+        if (trimmedSecondary === (data.mobileNumber || user.mobileNumber)) {
+          throw new BadRequestException('Secondary mobile number must differ from primary number');
+        }
+        const existingPrimary = await this.userRepository.findOne({
+          where: { mobileNumber: trimmedSecondary },
+        });
+        if (existingPrimary && existingPrimary.id !== userId) {
+          throw new ConflictException('This secondary mobile number is already in use');
+        }
+        const existingSecondary = await this.userRepository.findOne({
+          where: { secondaryMobileNumber: trimmedSecondary },
+        });
+        if (existingSecondary && existingSecondary.id !== userId) {
+          throw new ConflictException('This secondary mobile number is already in use');
+        }
+      }
+      user.secondaryMobileNumber = trimmedSecondary;
+    }
+
+    if (data.primaryMobileActive !== undefined) {
+      if (!data.primaryMobileActive && !user.secondaryMobileNumber) {
+        throw new BadRequestException(
+          'Add a second mobile number before deactivating the primary number',
+        );
+      }
+      user.primaryMobileActive = data.primaryMobileActive;
     }
 
     if (data.email && data.email !== user.email) {
@@ -525,30 +580,25 @@ export class AuthService {
   }
 
   private async generateMemberId(queryRunner: any): Promise<string> {
-    const currentYear = new Date().getFullYear().toString().slice(-2);
-
     const result = await queryRunner.manager
       .createQueryBuilder()
       .select('MAX(user.memberId)', 'maxId')
       .from(User, 'user')
       .where('user.memberId ~ :pattern', {
-        pattern: `^ATB-${currentYear}-ME-[0-9]{2}$`,
+        pattern: '^STBLME[0-9]{3,}$',
       })
       .getRawOne();
 
     let sequentialNumber = 1;
 
     if (result?.maxId) {
-      const parts = result.maxId.split('-');
-      if (parts.length === 4) {
-        const lastNumber = parseInt(parts[3], 10);
-        if (!isNaN(lastNumber)) {
-          sequentialNumber = lastNumber + 1;
-        }
+      const lastNumber = parseInt(String(result.maxId).replace('STBLME', ''), 10);
+      if (!isNaN(lastNumber)) {
+        sequentialNumber = lastNumber + 1;
       }
     }
 
-    return `ATB-${currentYear}-ME-${String(sequentialNumber).padStart(2, '0')}`;
+    return `STBLME${String(sequentialNumber).padStart(3, '0')}`;
   }
 
   private generateTemporaryPassword(): string {

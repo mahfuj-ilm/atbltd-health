@@ -9,6 +9,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.atbltd.health/a
 export default function ProfilePage() {
   const { token, user } = useAuth();
   const [mobileNumber, setMobileNumber] = useState('');
+  const [secondaryMobileNumber, setSecondaryMobileNumber] = useState('');
+  const [primaryMobileActive, setPrimaryMobileActive] = useState(true);
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -26,7 +28,24 @@ export default function ProfilePage() {
     if (user) {
       setFullName(user.fullName || '');
     }
-  }, [user]);
+    if (!token) return;
+    fetch(`${API_BASE}/auth/profile`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          if (data.fullName) setFullName(data.fullName);
+          if (data.mobileNumber) setMobileNumber(data.mobileNumber);
+          if (data.secondaryMobileNumber) setSecondaryMobileNumber(data.secondaryMobileNumber);
+          if (typeof data.primaryMobileActive === 'boolean') {
+            setPrimaryMobileActive(data.primaryMobileActive);
+          }
+          if (data.email) setEmail(data.email);
+        }
+      })
+      .catch(() => {});
+  }, [user, token]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +60,13 @@ export default function ProfilePage() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ mobileNumber, email: email || undefined, fullName }),
+        body: JSON.stringify({
+          mobileNumber,
+          secondaryMobileNumber: secondaryMobileNumber.trim() || null,
+          primaryMobileActive,
+          email: email || undefined,
+          fullName,
+        }),
       });
 
       const data = await res.json();
@@ -124,7 +149,7 @@ export default function ProfilePage() {
         </div>
         <div>
           <label className="block text-gray-600 text-xs font-semibold mb-1.5">
-            Mobile Number *
+            Primary Mobile Number *
           </label>
           <input
             required
@@ -133,6 +158,39 @@ export default function ProfilePage() {
             placeholder="01XXXXXXXXX"
             className="w-full px-3 py-2.5 rounded-md border border-gray-300 text-sm"
           />
+        </div>
+        <div>
+          <label className="block text-gray-600 text-xs font-semibold mb-1.5">
+            Second Mobile Number (Optional)
+          </label>
+          <input
+            value={secondaryMobileNumber}
+            onChange={(e) => setSecondaryMobileNumber(e.target.value)}
+            placeholder="01XXXXXXXXX"
+            className="w-full px-3 py-2.5 rounded-md border border-gray-300 text-sm"
+          />
+        </div>
+        <div className="flex items-center justify-between p-3 rounded-md bg-gray-50 border border-gray-200">
+          <div>
+            <p className="text-xs font-semibold text-gray-800">Primary Mobile Status</p>
+            <p className="text-[11px] text-gray-500">
+              {primaryMobileActive
+                ? 'Primary mobile is active for login & OTP.'
+                : 'Primary mobile is deactivated; secondary mobile is active.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!secondaryMobileNumber.trim() && primaryMobileActive}
+            onClick={() => setPrimaryMobileActive(!primaryMobileActive)}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors disabled:opacity-40 ${
+              primaryMobileActive
+                ? 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
+                : 'bg-green-50 text-green-700 border border-green-200 hover:bg-green-100'
+            }`}
+          >
+            {primaryMobileActive ? 'Deactivate Primary' : 'Activate Primary'}
+          </button>
         </div>
         <div>
           <label className="block text-gray-600 text-xs font-semibold mb-1.5">Email</label>

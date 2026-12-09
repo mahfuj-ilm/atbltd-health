@@ -11,6 +11,10 @@ jest.mock('../../../lib/auth-context', () => ({
 describe('Admin ProfilePage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ fullName: 'Admin User', mobileNumber: '01700000000' }),
+    } as any);
   });
 
   it('renders profile form with user details', () => {
@@ -21,14 +25,19 @@ describe('Admin ProfilePage', () => {
   });
 
   it('submits form successfully and displays success message', async () => {
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true }),
-    } as any);
+    global.fetch = jest.fn().mockImplementation((_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') {
+        return Promise.resolve({ ok: true, json: async () => ({ success: true }) } as any);
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ fullName: 'Admin User', mobileNumber: '01700000000' }),
+      } as any);
+    });
 
     render(<ProfilePage />);
 
-    const phoneInput = screen.getByPlaceholderText('01XXXXXXXXX');
+    const phoneInput = screen.getAllByPlaceholderText('01XXXXXXXXX')[0];
     fireEvent.change(phoneInput, { target: { value: '01711223344' } });
 
     const submitBtn = screen.getByRole('button', { name: /update profile/i });
@@ -40,14 +49,22 @@ describe('Admin ProfilePage', () => {
   });
 
   it('handles submission errors and displays error message', async () => {
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      ok: false,
-      json: async () => ({ message: 'Failed to update profile' }),
-    } as any);
+    global.fetch = jest.fn().mockImplementation((_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') {
+        return Promise.resolve({
+          ok: false,
+          json: async () => ({ message: 'Failed to update profile' }),
+        } as any);
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ fullName: 'Admin User', mobileNumber: '01700000000' }),
+      } as any);
+    });
 
     render(<ProfilePage />);
 
-    const phoneInput = screen.getByPlaceholderText('01XXXXXXXXX');
+    const phoneInput = screen.getAllByPlaceholderText('01XXXXXXXXX')[0];
     fireEvent.change(phoneInput, { target: { value: '01711223344' } });
 
     const submitBtn = screen.getByRole('button', { name: /update profile/i });
