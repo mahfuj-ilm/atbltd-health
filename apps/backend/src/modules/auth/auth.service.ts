@@ -364,7 +364,7 @@ export class AuthService {
   }> {
     let normalizedId = memberId.trim().toUpperCase();
     if (!normalizedId.startsWith('ATB-') && !normalizedId.startsWith('STBL')) {
-      normalizedId = `STBL${normalizedId}`;
+      normalizedId = normalizedId.includes('-') ? `ATB-${normalizedId}` : `STBL${normalizedId}`;
     }
 
     const user = await this.userRepository.findOne({

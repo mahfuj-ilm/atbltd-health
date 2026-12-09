@@ -496,5 +496,41 @@ describe('AuthService', () => {
         service.updateProfile('uuid-1', { mobileNumber: '01710000001' }),
       ).rejects.toThrow(ConflictException);
     });
+
+    it('should allow adding secondary mobile and deactivating primary mobile', async () => {
+      const user = {
+        id: 'uuid-1',
+        mobileNumber: '01710000000',
+        secondaryMobileNumber: null,
+        primaryMobileActive: true,
+      } as unknown as User;
+      mockUserRepository.findOne
+        .mockResolvedValueOnce(user)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null);
+      mockUserRepository.save.mockImplementation(async (u) => u);
+
+      const result = await service.updateProfile('uuid-1', {
+        secondaryMobileNumber: '01811111111',
+        primaryMobileActive: false,
+      });
+
+      expect(result.secondaryMobileNumber).toBe('01811111111');
+      expect(result.primaryMobileActive).toBe(false);
+    });
+
+    it('should reject deactivating primary mobile without secondary mobile', async () => {
+      const user = {
+        id: 'uuid-1',
+        mobileNumber: '01710000000',
+        secondaryMobileNumber: null,
+        primaryMobileActive: true,
+      } as unknown as User;
+      mockUserRepository.findOne.mockResolvedValueOnce(user);
+
+      await expect(
+        service.updateProfile('uuid-1', { primaryMobileActive: false }),
+      ).rejects.toThrow(BadRequestException);
+    });
   });
 });
