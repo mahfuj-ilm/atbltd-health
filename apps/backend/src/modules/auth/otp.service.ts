@@ -25,7 +25,7 @@ export class OtpService {
       try {
         await this.smsService.sendSms(
           mobileNumber,
-          `ATB Ltd: Your verification OTP is ${otp}. Valid for 5 minutes.`,
+          `[Sushtho Thaki BD Ltd.] Your verification OTP is ${otp}. Valid for 5 minutes.`,
         );
       } catch (error) {
         this.logger.warn(
@@ -68,7 +68,7 @@ export class OtpService {
       try {
         await this.smsService.sendSms(
           mobileNumber,
-          `ATB Ltd: Your login OTP is ${otp}. Valid for 5 minutes.`,
+          `[Sushtho Thaki BD Ltd.] Your login OTP is ${otp}. Valid for 5 minutes.`,
         );
         this.logger.log(`Staff OTP sent to ${mobileNumber}`);
       } catch (error) {

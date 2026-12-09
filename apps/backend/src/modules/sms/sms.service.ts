@@ -88,6 +88,31 @@ export class SmsService {
     return this.sendSms(to, message);
   }
 
+  async getSmsStats(): Promise<Record<string, string>> {
+    if (process.env.SMS_DISABLED === 'true') {
+      return {};
+    }
+
+    try {
+      const url = `https://api.bdbulksms.net/g_api.php?token=${encodeURIComponent(this.apiToken)}&balance&expiry&rate&tokensms&totalsms&monthlysms&tokenmonthlysms&json`;
+      const response = await fetch(url);
+      const data = (await response.json()) as Array<{ action?: string; response?: string }>;
+      if (!Array.isArray(data)) return {};
+
+      const stats: Record<string, string> = {};
+      for (const item of data) {
+        if (item.action && item.response !== undefined) {
+          stats[item.action] = item.response;
+        }
+      }
+      return stats;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Unknown error';
+      this.logger.error(`SMS stats error: ${msg}`);
+      return {};
+    }
+  }
+
   private formatBangladeshNumber(number: string): string {
     // GreenWeb accepts: 01XXXXXXXXX or +8801XXXXXXXXX
     if (number.startsWith('+880')) return number;

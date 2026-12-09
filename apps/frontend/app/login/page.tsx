@@ -7,7 +7,7 @@ import { LogIn, Loader2, ArrowLeft, Shield, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
-const REQUIRE_STAFF_OTP = process.env.NEXT_PUBLIC_REQUIRE_STAFF_OTP === 'true';
+const REQUIRE_STAFF_OTP = process.env.NEXT_PUBLIC_REQUIRE_STAFF_OTP !== 'false';
 
 export default function LoginPage() {
   const router = useRouter();

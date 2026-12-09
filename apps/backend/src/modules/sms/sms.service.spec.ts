@@ -51,4 +51,27 @@ describe('SmsService', () => {
 
     await expect(service.sendSms('01712345678', 'Membership activated')).resolves.toBe(false);
   });
+
+  it('fetches SMS stats from g_api.php', async () => {
+    fetchMock.mockResolvedValue({
+      json: jest.fn().mockResolvedValue([
+        { action: 'balance', response: '2' },
+        { action: 'rate', response: '0.20' },
+      ]),
+    });
+
+    await expect(service.getSmsStats()).resolves.toEqual({
+      balance: '2',
+      rate: '0.20',
+    });
+  });
+
+  it('returns empty stats when SMS is disabled or request fails', async () => {
+    process.env.SMS_DISABLED = 'true';
+    await expect(service.getSmsStats()).resolves.toEqual({});
+
+    delete process.env.SMS_DISABLED;
+    fetchMock.mockRejectedValueOnce(new Error('Network error'));
+    await expect(service.getSmsStats()).resolves.toEqual({});
+  });
 });
