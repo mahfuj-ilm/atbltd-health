@@ -13,6 +13,7 @@ export default function LoginPage() {
   const router = useRouter();
   const {
     memberLogin,
+    setSession,
     isAuthenticated,
     user,
     isLoading: authLoading,
@@ -69,8 +70,12 @@ export default function LoginPage() {
         if (!res.ok) throw new Error(data.message || 'Login failed');
 
         if (!REQUIRE_STAFF_OTP) {
-          localStorage.setItem('atb_token', data.accessToken);
-          localStorage.setItem('atb_user', JSON.stringify(data.user));
+          if (setSession) {
+            setSession(data.accessToken, data.user);
+          } else {
+            localStorage.setItem('atb_token', data.accessToken);
+            localStorage.setItem('atb_user', JSON.stringify(data.user));
+          }
           router.push('/admin');
           return;
         }
@@ -97,8 +102,12 @@ export default function LoginPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'OTP verification failed');
 
-        localStorage.setItem('atb_token', data.accessToken);
-        localStorage.setItem('atb_user', JSON.stringify(data.user));
+        if (setSession) {
+          setSession(data.accessToken, data.user);
+        } else {
+          localStorage.setItem('atb_token', data.accessToken);
+          localStorage.setItem('atb_user', JSON.stringify(data.user));
+        }
 
         router.push('/admin');
       }
