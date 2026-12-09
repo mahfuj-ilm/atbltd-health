@@ -528,9 +528,9 @@ describe('AuthService', () => {
       } as unknown as User;
       mockUserRepository.findOne.mockResolvedValueOnce(user);
 
-      await expect(
-        service.updateProfile('uuid-1', { primaryMobileActive: false }),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.updateProfile('uuid-1', { primaryMobileActive: false })).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 });
