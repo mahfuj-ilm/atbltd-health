@@ -247,7 +247,7 @@ export const en = {
     service: '24/7 helpline & customer service',
     footerBottom: 'Healthcare, with heart.',
     rights: 'All rights reserved.',
-    address: 'Madhobilota, Block - C, Flat - 1306, Sector - 18, RUAP, Uttara, Dhaka - 1230.',
+    address: 'Level-04, H- 02, Road -11, Sector-6, Uttara, Dhaka-1230',
   },
   modal: {
     title: 'STBL Membership Form',
