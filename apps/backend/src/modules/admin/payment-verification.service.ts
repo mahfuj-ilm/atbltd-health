@@ -228,15 +228,19 @@ export class PaymentVerificationService {
       }
     }
 
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(adminUserId);
+
     await this.auditLogRepository.save({
       action: 'PAYMENT_VERIFIED',
       entity: 'Payment',
       entityId: payment.id,
-      performedById: adminUserId,
+      performedById: isUuid ? adminUserId : undefined,
       newValue: {
         status: 'verified',
         amount: Number(payment.amount),
         memberId: payment.user?.memberId,
+        verifiedBy: adminUserId,
       },
     });
   }
