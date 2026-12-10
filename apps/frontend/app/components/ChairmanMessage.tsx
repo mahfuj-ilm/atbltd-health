@@ -36,7 +36,16 @@ export default function ChairmanMessage({ strings }: ChairmanProps) {
               sizes="(max-width: 850px) 100vw, 42vw"
               className="chairman-portrait"
             />
-            <div className="chairman-photo-caption">{strings.name}</div>
+            <div
+              className="chairman-photo-caption"
+              style={{
+                color: "#000000",
+                WebkitTextStroke: "2.5px #ffffff",
+                paintOrder: "stroke fill",
+              }}
+            >
+              {strings.name}
+            </div>
           </div>
           <div className="chairman-copy">
             <p className="section-eyebrow">{strings.eyebrow}</p>
