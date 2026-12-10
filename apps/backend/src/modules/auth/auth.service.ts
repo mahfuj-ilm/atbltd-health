@@ -86,6 +86,15 @@ export class AuthService {
       throw new ConflictException('A member with this mobile number already exists');
     }
 
+    if (registerDto.email) {
+      const existingEmail = await this.userRepository.findOne({
+        where: { email: registerDto.email },
+      });
+      if (existingEmail) {
+        throw new ConflictException('A user with this email already exists');
+      }
+    }
+
     const recipientAccount = this.paymentRoutingService.getRecipientAccount(
       registerDto.paymentMethod,
     );
@@ -183,8 +192,6 @@ export class AuthService {
         }
       }
 
-      await queryRunner.commitTransaction();
-
       if (isEps && merchantTransactionId && this.epsService?.isConfigured()) {
         const epsInit = await this.epsService.initializePayment({
           merchantTransactionId,
@@ -197,7 +204,8 @@ export class AuthService {
         });
 
         savedPayment.epsTransactionId = epsInit.transactionId;
-        await this.paymentRepository.save(savedPayment);
+        await queryRunner.manager.save(savedPayment);
+        await queryRunner.commitTransaction();
 
         return {
           success: true,
@@ -209,6 +217,8 @@ export class AuthService {
         };
       }
 
+      await queryRunner.commitTransaction();
+
       return {
         success: true,
         message:
@@ -217,6 +227,9 @@ export class AuthService {
         temporaryPassword,
       };
     } catch (error) {
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       throw new InternalServerErrorException(`Registration failed: ${errorMessage}`);
     } finally {

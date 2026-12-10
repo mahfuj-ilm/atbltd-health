@@ -66,6 +66,22 @@ export class EpsService {
     return crypto.createHmac('sha512', Buffer.from(hashKey, 'utf8')).update(data).digest('base64');
   }
 
+  private async parseResponseJson<T>(res: globalThis.Response): Promise<{
+    data: T | null;
+    rawText: string;
+  }> {
+    if (typeof res.text === 'function') {
+      const rawText = await res.text();
+      try {
+        return { data: JSON.parse(rawText) as T, rawText };
+      } catch {
+        return { data: null, rawText };
+      }
+    }
+    const data = (await res.json()) as T;
+    return { data, rawText: '' };
+  }
+
   private async getToken(): Promise<string> {
     if (this.cachedToken && Date.now() < this.tokenExpiresAt - 60_000) {
       return this.cachedToken;
@@ -81,14 +97,16 @@ export class EpsService {
       body: JSON.stringify({ userName, password }),
     });
 
-    const data = (await res.json()) as {
+    const { data, rawText } = await this.parseResponseJson<{
       token?: string;
       expireDate?: string;
       errorMessage?: string;
-    };
+    }>(res);
 
-    if (!res.ok || !data.token) {
-      this.logger.error(`EPS GetToken failed: ${data.errorMessage || res.statusText}`);
+    if (!res.ok || !data?.token) {
+      this.logger.error(
+        `EPS GetToken failed: ${data?.errorMessage || rawText || res.statusText}`,
+      );
       throw new InternalServerErrorException('Payment gateway authentication failed');
     }
 
@@ -105,7 +123,11 @@ export class EpsService {
 
     const cfg = this.getConfig();
     const token = await this.getToken();
-    const callbackBase = `${cfg.backendUrl}/api/payments/eps/callback`;
+    const callbackOrigin = (process.env.EPS_CALLBACK_BASE_URL || cfg.frontendUrl).replace(
+      /\/+$/,
+      '',
+    );
+    const callbackBase = `${callbackOrigin}/api/payments/eps/callback`;
     const address = input.customerAddress?.trim() || 'Dhaka, Bangladesh';
     const email = input.customerEmail?.trim() || 'member@stbltd.com';
 
@@ -169,17 +191,16 @@ export class EpsService {
       body: JSON.stringify(payload),
     });
 
-    const data = (await res.json()) as {
+    const { data, rawText } = await this.parseResponseJson<{
       TransactionId?: string;
       RedirectURL?: string;
       ErrorMessage?: string;
-    };
+    }>(res);
 
-    if (!res.ok || !data.RedirectURL) {
-      this.logger.error(`EPS InitializeEPS failed: ${data.ErrorMessage || res.statusText}`);
-      throw new InternalServerErrorException(
-        data.ErrorMessage || 'Failed to initialize EPS payment',
-      );
+    if (!res.ok || !data?.RedirectURL) {
+      const errMsg = data?.ErrorMessage || rawText || res.statusText;
+      this.logger.error(`EPS InitializeEPS failed: ${errMsg}`);
+      throw new InternalServerErrorException(errMsg || 'Failed to initialize EPS payment');
     }
 
     return {
