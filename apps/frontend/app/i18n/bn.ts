@@ -327,7 +327,7 @@ export const bn = {
       chairman: 'চেয়ারম্যান, সুস্থ থাকি বিডি লিমিটেড',
       director1: 'পরিচালক - রবীন্দ্র সৃজনকলা বিশ্ববিদ্যালয়',
       executiveDirector: 'নির্বাহী পরিচালক - হেভা ফাউন্ডেশন',
-      directorCanvas: 'পরিচালক - CANVAS - Tagore University Of creative Arts',
+      directorCanvas: 'পরিচালক - CANVAS - রবীন্দ্র সৃজনকলা বিশ্ববিদ্যালয়',
       director2: 'পরিচালক - বিজনেস রিসার্চ কাউন্সিল (BRC)',
       director3: 'পরিচালক - বিজনেস নেটওয়ার্কিং ক্লাব লিমিটেড',
       advisor1: 'উপদেষ্টা - দেশা হোল্ডিং',
