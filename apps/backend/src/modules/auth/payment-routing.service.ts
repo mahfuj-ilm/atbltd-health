@@ -7,7 +7,7 @@ export class PaymentRoutingService {
 
     if (!recipientAccount) {
       throw new BadRequestException(
-        `Invalid payment method: ${paymentMethod}. Allowed: bkash, nagad, rocket, bank`,
+        `Invalid payment method: ${paymentMethod}. Allowed: eps, bkash, nagad, rocket, bank`,
       );
     }
 
@@ -16,6 +16,7 @@ export class PaymentRoutingService {
 
   private getOfficialAccounts(): Record<string, string> {
     return {
+      eps: 'eps_gateway',
       bkash: process.env.BKASH_MERCHANT_NUMBER || '01XXXXXXXXX',
       nagad: process.env.NAGAD_MERCHANT_NUMBER || '01XXXXXXXXX',
       rocket: process.env.ROCKET_MERCHANT_NUMBER || '01XXXXXXXXX',

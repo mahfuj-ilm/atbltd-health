@@ -23,6 +23,10 @@ describe('PaymentRoutingService', () => {
     expect(service.getRecipientAccount('bkash')).toBe('01700000000');
   });
 
+  it('supports eps payment gateway routing', () => {
+    expect(service.getRecipientAccount('eps')).toBe('eps_gateway');
+  });
+
   it('rejects an unsupported payment method', () => {
     expect(() => service.getRecipientAccount('paypal')).toThrow(BadRequestException);
   });
