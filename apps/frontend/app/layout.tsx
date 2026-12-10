@@ -27,6 +27,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
+        <script
+          src="https://agentix.ilogicmagic.com/widget.js"
+          data-agent-id="0bd23434-5682-486d-ab76-4f8a01640d54"
+          defer
+        />
       </body>
     </html>
   );
