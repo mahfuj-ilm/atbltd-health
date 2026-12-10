@@ -3,9 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import { HERO_VIDEOS } from "../lib/constants";
 
-export default function HeroVideo() {
+export type HeroVideoPhase = "video" | "trade-license";
+
+interface HeroVideoProps {
+  onPhaseChange?: (phase: HeroVideoPhase) => void;
+}
+
+export default function HeroVideo({ onPhaseChange }: HeroVideoProps) {
   const [showTradeLicense, setShowTradeLicense] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    onPhaseChange?.(showTradeLicense ? "trade-license" : "video");
+  }, [showTradeLicense, onPhaseChange]);
 
   useEffect(() => {
     if (!showTradeLicense) return;
@@ -19,7 +29,7 @@ export default function HeroVideo() {
           playPromise.catch(() => {});
         }
       }
-    }, 2000);
+    }, 6000);
 
     return () => clearTimeout(timer);
   }, [showTradeLicense]);
@@ -39,7 +49,7 @@ export default function HeroVideo() {
         <source src={HERO_VIDEOS[0]} type="video/mp4" />
       </video>
 
-      {/* Trade license image shown for 2 seconds after video ends */}
+      {/* Trade license image shown for 6 seconds after video ends */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/trade_license.png"

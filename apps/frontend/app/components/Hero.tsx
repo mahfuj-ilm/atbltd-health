@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
-import HeroVideo from "./HeroVideo";
+import HeroVideo, { type HeroVideoPhase } from "./HeroVideo";
 import HeroStats from "./HeroStats";
 import CTAButton from "./CTAButton";
 
@@ -29,12 +30,28 @@ interface Props {
 }
 
 export default function Hero({ onJoin, strings, statsStrings }: Props) {
+  const [heroPhase, setHeroPhase] = useState<HeroVideoPhase>("video");
+  const [showSlogan, setShowSlogan] = useState(false);
+
+  useEffect(() => {
+    if (heroPhase !== "trade-license") {
+      setShowSlogan(false);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setShowSlogan(true);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [heroPhase]);
+
   return (
     <section
       className="relative min-h-screen flex items-center justify-center overflow-hidden scroll-mt-[120px]"
       id="hero"
     >
-      <HeroVideo />
+      <HeroVideo onPhaseChange={setHeroPhase} />
 
       <div className="relative z-10 container-xl pt-36 pb-24">
         <motion.div
@@ -97,14 +114,22 @@ export default function Hero({ onJoin, strings, statsStrings }: Props) {
           <motion.h1
             initial={{
               opacity: 0,
-              y: 20,
+              y: 24,
             }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
+            animate={
+              showSlogan
+                ? {
+                    opacity: 1,
+                    y: 0,
+                  }
+                : {
+                    opacity: 0,
+                    y: -12,
+                  }
+            }
             transition={{
-              delay: 0.35,
+              duration: 0.7,
+              ease: [0.16, 1, 0.3, 1],
             }}
             className="
               text-[clamp(3.5rem,9vw,7rem)]
