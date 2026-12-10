@@ -7,12 +7,7 @@ export const BRAND = {
   white: "#FFFFFF",
 };
 
-export const HERO_VIDEOS = [
-  "/videos/hero-1.mp4",
-  "/videos/hero-2.mp4",
-  "/videos/hero-3.mp4",
-  "/videos/hero-4.mp4",
-];
+export const HERO_VIDEOS = ["/videos/hero-final.mp4"];
 
 export const STATS = [
   {

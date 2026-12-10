@@ -1,45 +1,53 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HERO_VIDEOS } from "../lib/constants";
 
 export default function HeroVideo() {
-  const [currentVideo, setCurrentVideo] = useState(0);
+  const [showTradeLicense, setShowTradeLicense] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    if (!showTradeLicense) return;
+
+    const timer = setTimeout(() => {
+      setShowTradeLicense(false);
+      if (videoRef.current) {
+        videoRef.current.currentTime = 0;
+        const playPromise = videoRef.current.play?.();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {});
+        }
+      }
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [showTradeLicense]);
 
   return (
     <div className="absolute inset-0 overflow-hidden">
-      {HERO_VIDEOS.map((video, index) => (
-        <video
-          key={video}
-          autoPlay
-          muted
-          playsInline
-          onEnded={() =>
-            setCurrentVideo((prev) => (prev + 1) % HERO_VIDEOS.length)
-          }
-          className={`
+      <video
+        ref={videoRef}
+        autoPlay
+        muted
+        playsInline
+        onEnded={() => setShowTradeLicense(true)}
+        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+          showTradeLicense ? "opacity-0" : "opacity-100"
+        }`}
+      >
+        <source src={HERO_VIDEOS[0]} type="video/mp4" />
+      </video>
 
-            absolute
-
-            inset-0
-
-            h-full
-
-            w-full
-
-            object-cover
-
-            transition-opacity
-
-            duration-[1800ms]
-
-            ${currentVideo === index ? "opacity-100" : "opacity-0"}
-
-          `}
-        >
-          <source src={video} type="video/mp4" />
-        </video>
-      ))}
+      {/* Trade license image shown for 2 seconds after video ends */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/trade_license.png"
+        alt="STBL Trade License"
+        className={`absolute inset-0 h-full w-full object-contain bg-[#06152d] transition-opacity duration-700 ${
+          showTradeLicense ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+      />
 
       {/* Dark overlay */}
 
