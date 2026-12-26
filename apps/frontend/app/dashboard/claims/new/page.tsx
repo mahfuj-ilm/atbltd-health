@@ -7,7 +7,7 @@ import { ArrowLeft, Upload, Loader2, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "https://api.atbltd.health/api";
+  process.env.NEXT_PUBLIC_API_URL || "https://stbltd.com/api";
 
 interface Surgery {
   id: string;

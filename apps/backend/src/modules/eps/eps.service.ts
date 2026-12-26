@@ -41,7 +41,7 @@ export class EpsService {
     const userName = process.env.EPS_USERNAME || '';
     const password = process.env.EPS_PASSWORD || '';
     const hashKey = process.env.EPS_HASH_KEY || '';
-    const backendUrl = (process.env.BACKEND_URL || 'https://api.atbltd.health').replace(/\/+$/, '');
+    const backendUrl = (process.env.BACKEND_URL || 'https://stbltd.com').replace(/\/+$/, '');
     const frontendUrl = (process.env.FRONTEND_URL || 'https://stbltd.com').replace(/\/+$/, '');
 
     return {

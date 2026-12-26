@@ -16,7 +16,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "https://api.atbltd.health/api";
+  process.env.NEXT_PUBLIC_API_URL || "https://stbltd.com/api";
 
 const STATUS_CONFIG: Record<
   string,

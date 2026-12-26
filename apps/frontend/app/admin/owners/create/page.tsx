@@ -5,7 +5,7 @@ import { useAuth } from '../../../lib/auth-context';
 import { ArrowLeft, UserPlus, Loader2, CheckCircle2, Lock } from 'lucide-react';
 import Link from 'next/link';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.atbltd.health/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://stbltd.com/api';
 
 export default function CreateOwnerPage() {
   const { token, user } = useAuth();

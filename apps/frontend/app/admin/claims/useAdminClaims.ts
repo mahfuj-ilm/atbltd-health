@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth-context';
 import { logger } from '../../lib/logger';
 import { ClaimStatusUpdateSchema, ClaimsListResponseSchema } from '../../lib/schemas';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.atbltd.health/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://stbltd.com/api';
 
 export interface AdminClaim {
   id: string;

@@ -3,7 +3,7 @@
 import { ClaimDocumentsSchema, ClaimSchema } from '../../../lib/schemas';
 import { logger } from '../../../lib/logger';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.atbltd.health/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://stbltd.com/api';
 
 export interface Claim {
   id: string;

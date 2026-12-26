@@ -8,7 +8,7 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
-      - NEXT_PUBLIC_API_URL=http://13.232.183.239:3001/api
+      - NEXT_PUBLIC_API_URL=https://stbltd.com/api
     depends_on:
       - backend
     networks:
@@ -38,7 +38,7 @@ services:
       - EPS_USERNAME=${EPS_USERNAME}
       - EPS_PASSWORD=${EPS_PASSWORD}
       - EPS_HASH_KEY=${EPS_HASH_KEY}
-      - BACKEND_URL=${BACKEND_URL:-https://api.atbltd.health}
+      - BACKEND_URL=${BACKEND_URL:-https://stbltd.com}
       - FRONTEND_URL=${FRONTEND_URL:-https://stbltd.com}
     depends_on:
       db:

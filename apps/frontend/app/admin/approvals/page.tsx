@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth-context';
 import { Loader2 } from 'lucide-react';
 import AdminTable from '../components/AdminTable';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.atbltd.health/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://stbltd.com/api';
 
 interface PendingAgent {
   id: string;

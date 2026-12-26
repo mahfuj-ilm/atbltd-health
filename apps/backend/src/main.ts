@@ -25,11 +25,9 @@ async function bootstrap() {
     origin: [
       'http://localhost:3000',
       'http://localhost:3001',
-      'https://atbltd.health',
-      'https://www.atbltd.health',
       'https://stbltd.com',
       'https://www.stbltd.com',
-      'https://api.atbltd.health',
+      'https://api.stbltd.com',
     ],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true,

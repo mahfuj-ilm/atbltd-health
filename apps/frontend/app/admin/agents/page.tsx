@@ -6,7 +6,7 @@ import { UserCheck, Loader2, ChevronRight, ChevronDown, Plus } from 'lucide-reac
 import Link from 'next/link';
 import AdminTable from '../components/AdminTable';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.atbltd.health/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://stbltd.com/api';
 
 interface Member {
   id: string;

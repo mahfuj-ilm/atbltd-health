@@ -12,7 +12,7 @@ import Link from "next/link";
 import AdminTable from "../components/AdminTable";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "https://api.atbltd.health/api";
+  process.env.NEXT_PUBLIC_API_URL || "https://stbltd.com/api";
 
 interface Owner {
   id: string;

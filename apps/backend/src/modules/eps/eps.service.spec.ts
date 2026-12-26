@@ -14,7 +14,7 @@ describe('EpsService', () => {
       EPS_USERNAME: 'eps@example.com',
       EPS_PASSWORD: 'secret',
       EPS_HASH_KEY: 'test-hash-key',
-      BACKEND_URL: 'https://api.atbltd.health',
+      BACKEND_URL: 'https://stbltd.com',
       FRONTEND_URL: 'https://stbltd.com',
     };
     service = new EpsService();

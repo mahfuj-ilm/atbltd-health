@@ -124,7 +124,7 @@ export default function Footer({ strings }: FooterProps) {
             </span>
 
             <a
-              href="https://www.ilogicmagic.com"
+              href="https://www.industriallogicmagic.com"
               target="_blank"
               rel="noreferrer"
               className="powered-by"

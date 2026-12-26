@@ -35,7 +35,7 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/atbltd-health-frontend:latest
           build-args: |
-            NEXT_PUBLIC_API_URL=https://api.atbltd.health/api
+            NEXT_PUBLIC_API_URL=https://stbltd.com/api
 
       - name: Build and push backend
         uses: docker/build-push-action@v5

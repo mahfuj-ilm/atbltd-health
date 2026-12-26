@@ -28,9 +28,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
         <script
-          src="https://agentix.ilogicmagic.com/widget.js"
+          src="https://agentix.industriallogicmagic.com/widget.js"
           data-agent-id="0bd23434-5682-486d-ab76-4f8a01640d54"
-          data-api-url="https://agentix.ilogicmagic.com/api/chat"
+          data-api-url="https://agentix.industriallogicmagic.com/api/chat"
           defer
         />
       </body>

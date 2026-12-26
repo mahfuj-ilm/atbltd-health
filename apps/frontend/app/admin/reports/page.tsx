@@ -10,7 +10,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.atbltd.health/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://stbltd.com/api';
 
 export default function ReportsPage() {
   const { token, user } = useAuth();
