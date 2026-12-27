@@ -104,9 +104,7 @@ export class EpsService {
     }>(res);
 
     if (!res.ok || !data?.token) {
-      this.logger.error(
-        `EPS GetToken failed: ${data?.errorMessage || rawText || res.statusText}`,
-      );
+      this.logger.error(`EPS GetToken failed: ${data?.errorMessage || rawText || res.statusText}`);
       throw new InternalServerErrorException('Payment gateway authentication failed');
     }
 
@@ -123,10 +121,8 @@ export class EpsService {
 
     const cfg = this.getConfig();
     const token = await this.getToken();
-    const callbackOrigin = (process.env.EPS_CALLBACK_BASE_URL || cfg.frontendUrl).replace(
-      /\/+$/,
-      '',
-    );
+    const rawCallbackOrigin = process.env.EPS_CALLBACK_BASE_URL || cfg.frontendUrl;
+    const callbackOrigin = rawCallbackOrigin.replace(/\/+$/, '');
     const callbackBase = `${callbackOrigin}/api/payments/eps/callback`;
     const address = input.customerAddress?.trim() || 'Dhaka, Bangladesh';
     const email = input.customerEmail?.trim() || 'member@stbltd.com';

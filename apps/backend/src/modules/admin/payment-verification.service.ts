@@ -228,8 +228,9 @@ export class PaymentVerificationService {
       }
     }
 
-    const isUuid =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(adminUserId);
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      adminUserId,
+    );
 
     await this.auditLogRepository.save({
       action: 'PAYMENT_VERIFIED',
