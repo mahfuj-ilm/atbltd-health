@@ -52,8 +52,8 @@ export default function HeroVideo({ onPhaseChange }: HeroVideoProps) {
       {/* Trade license image shown for 6 seconds after video ends */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/images/trade_license.png"
-        alt="STBL Trade License"
+        src="/images/rjsc_certificate.jpg"
+        alt="STBL RJSC Certificate"
         className={`absolute inset-0 h-full w-full object-contain bg-[#06152d] transition-opacity duration-700 ${
           showTradeLicense ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
