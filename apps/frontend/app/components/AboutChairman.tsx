@@ -19,6 +19,7 @@ interface AboutChairmanProps {
     educationTitle: string;
     roles: {
       chairman: string;
+      chairman2: string;
       director1: string;
       executiveDirector: string;
       directorCanvas: string;
@@ -39,6 +40,7 @@ interface AboutChairmanProps {
 export default function AboutChairman({ strings }: AboutChairmanProps) {
   const currentRoles = [
     { icon: Award, text: strings.roles.chairman },
+    { icon: Award, text: strings.roles.chairman2 },
     { icon: Briefcase, text: strings.roles.director1 },
     { icon: Award, text: strings.roles.executiveDirector },
     { icon: Briefcase, text: strings.roles.directorCanvas },

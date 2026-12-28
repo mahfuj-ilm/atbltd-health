@@ -324,6 +324,7 @@ export const en = {
     educationTitle: 'Education',
     roles: {
       chairman: 'Chairman, Sushtho Thaki BD Ltd.',
+      chairman2: 'Chairman, Astha Care Giver',
       director1: 'Director - Rabindra Srijonkola University',
       executiveDirector: 'Executive Director - Heva Foundation',
       directorCanvas: 'Director - CANVAS - Tagore University of Creative Arts',

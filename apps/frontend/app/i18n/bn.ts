@@ -325,6 +325,7 @@ export const bn = {
     educationTitle: 'শিক্ষা',
     roles: {
       chairman: 'চেয়ারম্যান, সুস্থ থাকি বিডি লিমিটেড',
+      chairman2: 'চেয়ারম্যান, আস্থা কেয়ার গিভার',
       director1: 'পরিচালক - রবীন্দ্র সৃজনকলা বিশ্ববিদ্যালয়',
       executiveDirector: 'নির্বাহী পরিচালক - হেভা ফাউন্ডেশন',
       directorCanvas: 'পরিচালক - CANVAS - রবীন্দ্র সৃজনকলা বিশ্ববিদ্যালয়',
