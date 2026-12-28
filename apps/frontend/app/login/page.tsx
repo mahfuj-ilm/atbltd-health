@@ -12,7 +12,6 @@ const REQUIRE_STAFF_OTP = process.env.NEXT_PUBLIC_REQUIRE_STAFF_OTP !== 'false';
 export default function LoginPage() {
   const router = useRouter();
   const {
-    memberLogin,
     setSession,
     isAuthenticated,
     user,
@@ -27,6 +26,9 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [memberLoginStep, setMemberLoginStep] = useState<'member-id' | 'otp'>('member-id');
+  const [memberOtp, setMemberOtp] = useState('');
+  const [memberMaskedMobile, setMemberMaskedMobile] = useState('');
   const [staffLoginStep, setStaffLoginStep] = useState<'id-password' | 'otp'>('id-password');
   const [staffOtp, setStaffOtp] = useState('');
   useEffect(() => {
@@ -36,17 +38,66 @@ export default function LoginPage() {
     router.replace(destination);
   }, [authLoading, isAuthenticated, isRestored, router, user]);
 
+  const saveAuthSession = (accessToken: string, userData: NonNullable<typeof user>) => {
+    if (setSession) {
+      setSession(accessToken, userData);
+    } else {
+      localStorage.setItem('atb_token', accessToken);
+      localStorage.setItem('atb_user', JSON.stringify(userData));
+    }
+  };
+
   const handleMemberLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
     try {
-      await memberLogin(memberId);
-      setTimeout(() => {
+      if (memberLoginStep === 'member-id') {
+        const res = await fetch(`${API_BASE}/auth/member-login-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ memberId }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to send OTP');
+
+        setMemberMaskedMobile(data.maskedMobile || '');
+        setMemberLoginStep('otp');
+      } else {
+        const res = await fetch(`${API_BASE}/auth/member-login-verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ memberId, otp: memberOtp }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'OTP verification failed');
+
+        saveAuthSession(data.accessToken, data.user);
         router.push('/dashboard');
-      }, 300);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendMemberOtp = async () => {
+    setError('');
+    setIsLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/auth/member-login-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ memberId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to resend OTP');
+      setMemberMaskedMobile(data.maskedMobile || '');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to resend OTP');
     } finally {
       setIsLoading(false);
     }
@@ -162,7 +213,7 @@ export default function LoginPage() {
             <p className="text-gray-500 text-sm mt-1.5">
               {isStaffLogin
                 ? 'Sign in with your Staff ID and password'
-                : 'Enter your Member ID to sign in'}
+                : 'Enter your Member ID to receive a login OTP'}
             </p>
           </div>
 
@@ -173,28 +224,91 @@ export default function LoginPage() {
           )}
 
           {!isStaffLogin ? (
-            <form onSubmit={handleMemberLogin} className="space-y-4">
-              <div>
-                <label className="block text-gray-600 text-xs font-semibold mb-1.5">
-                  Member ID
-                </label>
-                <input
-                  required
-                  value={memberId}
-                  onChange={(e) => setMemberId(e.target.value)}
-                  placeholder="Enter your Member ID"
-                  className="w-full px-4 py-2.5 rounded-md border border-gray-300 bg-white text-gray-900 placeholder-gray-400 focus:border-[#D32F2F] focus:outline-none focus:ring-1 focus:ring-[#D32F2F]/20 text-sm"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[#D32F2F] text-white text-sm font-medium hover:bg-[#b71c1c] transition-colors disabled:opacity-50"
-              >
-                {isLoading ? <Loader2 size={16} className="animate-spin" /> : <LogIn size={16} />}
-                {isLoading ? 'Signing in...' : 'Sign in'}
-              </button>
-            </form>
+            <>
+              {memberLoginStep === 'member-id' && (
+                <form onSubmit={handleMemberLogin} className="space-y-4">
+                  <div>
+                    <label className="block text-gray-600 text-xs font-semibold mb-1.5">
+                      Member ID
+                    </label>
+                    <input
+                      required
+                      value={memberId}
+                      onChange={(e) => setMemberId(e.target.value)}
+                      placeholder="Enter your Member ID"
+                      className="w-full px-4 py-2.5 rounded-md border border-gray-300 bg-white text-gray-900 placeholder-gray-400 focus:border-[#D32F2F] focus:outline-none focus:ring-1 focus:ring-[#D32F2F]/20 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[#D32F2F] text-white text-sm font-medium hover:bg-[#b71c1c] transition-colors disabled:opacity-50"
+                  >
+                    {isLoading ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <LogIn size={16} />
+                    )}
+                    {isLoading ? 'Sending OTP...' : 'Continue'}
+                  </button>
+                </form>
+              )}
+
+              {memberLoginStep === 'otp' && (
+                <form onSubmit={handleMemberLogin} className="space-y-4">
+                  <p className="text-gray-500 text-sm">
+                    Enter the OTP sent to your mobile number
+                    {memberMaskedMobile ? ` (${memberMaskedMobile})` : ''}
+                  </p>
+                  <div>
+                    <label className="block text-gray-600 text-xs font-semibold mb-1.5">OTP</label>
+                    <input
+                      required
+                      value={memberOtp}
+                      onChange={(e) => setMemberOtp(e.target.value.replace(/\D/g, ''))}
+                      maxLength={6}
+                      placeholder="Enter OTP"
+                      className="w-full px-4 py-2.5 rounded-md border border-gray-300 bg-white text-gray-900 placeholder-gray-400 focus:border-[#D32F2F] focus:outline-none focus:ring-1 focus:ring-[#D32F2F]/20 text-sm tracking-[0.3em] text-center"
+                    />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMemberLoginStep('member-id');
+                        setMemberOtp('');
+                        setError('');
+                      }}
+                      className="px-4 py-2 rounded-md border border-gray-200 text-gray-600 text-sm hover:bg-gray-50"
+                    >
+                      ← Back
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-md bg-[#D32F2F] text-white text-sm font-medium hover:bg-[#b71c1c] transition-colors disabled:opacity-50"
+                    >
+                      {isLoading ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <Shield size={16} />
+                      )}
+                      {isLoading ? 'Verifying...' : 'Verify OTP'}
+                    </button>
+                  </div>
+                  <div className="text-right">
+                    <button
+                      type="button"
+                      disabled={isLoading}
+                      onClick={handleResendMemberOtp}
+                      className="text-xs text-gray-500 hover:text-[#D32F2F] transition-colors disabled:opacity-50"
+                    >
+                      Resend OTP
+                    </button>
+                  </div>
+                </form>
+              )}
+            </>
           ) : (
             <>
               {/* Step 1: ID + Password */}
@@ -295,6 +409,10 @@ export default function LoginPage() {
             <button
               onClick={() => {
                 setIsStaffLogin(!isStaffLogin);
+                setMemberLoginStep('member-id');
+                setMemberOtp('');
+                setStaffLoginStep('id-password');
+                setStaffOtp('');
                 setError('');
               }}
               className="text-sm text-gray-500 hover:text-[#D32F2F] transition-colors"

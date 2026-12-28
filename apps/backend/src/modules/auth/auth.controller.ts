@@ -93,6 +93,20 @@ export class AuthController {
   }
 
   @Public()
+  @Post('member-login-otp')
+  @HttpCode(HttpStatus.OK)
+  async sendMemberLoginOtp(@Body('memberId') memberId: string) {
+    return this.authService.sendMemberLoginOtp(memberId);
+  }
+
+  @Public()
+  @Post('member-login-verify')
+  @HttpCode(HttpStatus.OK)
+  async verifyMemberLoginOtp(@Body('memberId') memberId: string, @Body('otp') otp: string) {
+    return this.authService.verifyMemberLoginOtp(memberId, otp);
+  }
+
+  @Public()
   @Post('staff-login-otp')
   @HttpCode(HttpStatus.OK)
   async sendStaffLoginOtp(@Body('staffId') staffId: string) {

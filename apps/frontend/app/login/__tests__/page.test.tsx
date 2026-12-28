@@ -47,28 +47,69 @@ describe('LoginPage', () => {
     jest.restoreAllMocks();
   });
 
-  it('submits the entered Member ID', async () => {
-    memberLoginMock.mockResolvedValueOnce(undefined);
+  it('sends an OTP after entering a valid Member ID and verifies it to sign in', async () => {
+    const setSessionMock = jest.fn();
+    authState = {
+      ...authState,
+      setSession: setSessionMock,
+    } as typeof authState & { setSession: jest.Mock };
+
+    global.fetch = jest.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/auth/member-login-otp')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ success: true, maskedMobile: '***0123' }),
+        } as Response);
+      }
+      if (url.includes('/auth/member-login-verify')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            accessToken: 'member-jwt',
+            user: {
+              memberId: 'STBLME001',
+              fullName: 'Test Member',
+              role: 'member',
+              isActive: true,
+            },
+          }),
+        } as Response);
+      }
+      return Promise.resolve({ ok: false, json: async () => ({}) } as Response);
+    }) as jest.Mock;
 
     render(<LoginPage />);
 
     fireEvent.change(screen.getByPlaceholderText('Enter your Member ID'), {
-      target: { value: 'ATB-26-000123' },
+      target: { value: 'STBLME001' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
-    await waitFor(() => expect(memberLoginMock).toHaveBeenCalledWith('ATB-26-000123'));
+    expect(
+      await screen.findByText(/Enter the OTP sent to your mobile number/i),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Enter OTP'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /verify otp/i }));
+
+    await waitFor(() => expect(routerPushMock).toHaveBeenCalledWith('/dashboard'));
   });
 
-  it('shows an error message when member login fails', async () => {
-    memberLoginMock.mockRejectedValueOnce(new Error('Invalid Member ID'));
+  it('shows an error message when member OTP request fails', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ message: 'Invalid Member ID' }),
+    } as Response);
 
     render(<LoginPage />);
 
     fireEvent.change(screen.getByPlaceholderText('Enter your Member ID'), {
       target: { value: 'ATB-BAD' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     expect(await screen.findByText('Invalid Member ID')).toBeInTheDocument();
   });

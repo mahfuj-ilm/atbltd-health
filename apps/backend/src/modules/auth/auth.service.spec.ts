@@ -312,6 +312,35 @@ describe('AuthService', () => {
 
       await expect(service.memberLogin('ATB-26-ME-02')).rejects.toThrow(UnauthorizedException);
     });
+
+    it('should send and verify OTP for active member login', async () => {
+      const memberUser = {
+        id: 'uuid-4',
+        memberId: 'STBLME002',
+        fullName: 'Verified Member',
+        role: UserRole.MEMBER,
+        isActive: true,
+        mobileNumber: '01722268977',
+        primaryMobileActive: true,
+      };
+
+      mockUserRepository.findOne.mockResolvedValue(memberUser);
+      mockUserRepository.save.mockResolvedValue(memberUser);
+      mockOtpService.sendMemberOtp.mockResolvedValueOnce({
+        success: true,
+        message: 'OTP sent successfully. Valid for 5 minutes.',
+      });
+
+      const sendRes = await service.sendMemberLoginOtp('STBLME002');
+      expect(sendRes.success).toBe(true);
+      expect(sendRes.maskedMobile).toBe('***8977');
+      expect(mockOtpService.sendMemberOtp).toHaveBeenCalledWith('01722268977');
+
+      const verifyRes = await service.verifyMemberLoginOtp('STBLME002', '123456');
+      expect(mockOtpService.verifyMemberOtp).toHaveBeenCalledWith('01722268977', '123456');
+      expect(verifyRes.accessToken).toBe('mock-jwt-token');
+      expect(verifyRes.user.memberId).toBe('STBLME002');
+    });
   });
 
   describe('register', () => {

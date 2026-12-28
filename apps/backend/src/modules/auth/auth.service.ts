@@ -363,23 +363,22 @@ export class AuthService {
     };
   }
 
-  /**
-   * Member login with only Member ID
-   */
-  async memberLogin(memberId: string): Promise<{
-    accessToken: string;
-    user: {
-      memberId: string;
-      fullName: string;
-      role: UserRole;
-      isActive: boolean;
-    };
-  }> {
+  private normalizeMemberId(memberId: string): string {
     let normalizedId = memberId.trim().toUpperCase();
     if (!normalizedId.startsWith('ATB-') && !normalizedId.startsWith('STBL')) {
       normalizedId = normalizedId.includes('-') ? `ATB-${normalizedId}` : `STBL${normalizedId}`;
     }
+    return normalizedId;
+  }
 
+  private resolveActiveMobile(user: User): string {
+    return user.primaryMobileActive === false && user.secondaryMobileNumber
+      ? user.secondaryMobileNumber
+      : user.mobileNumber;
+  }
+
+  private async findActiveMemberOrThrow(memberId: string): Promise<User> {
+    const normalizedId = this.normalizeMemberId(memberId);
     const user = await this.userRepository.findOne({
       where: { memberId: normalizedId, role: UserRole.MEMBER },
     });
@@ -392,6 +391,10 @@ export class AuthService {
       throw new UnauthorizedException('Your membership is not yet active. Please contact support.');
     }
 
+    return user;
+  }
+
+  private async buildMemberSession(user: User) {
     user.lastLoginAt = new Date();
     await this.userRepository.save(user);
 
@@ -414,6 +417,51 @@ export class AuthService {
   }
 
   /**
+   * Member login with only Member ID
+   */
+  async memberLogin(memberId: string): Promise<{
+    accessToken: string;
+    user: {
+      memberId: string;
+      fullName: string;
+      role: UserRole;
+      isActive: boolean;
+    };
+  }> {
+    const user = await this.findActiveMemberOrThrow(memberId);
+    return this.buildMemberSession(user);
+  }
+
+  /**
+   * Send OTP for member login verification
+   */
+  async sendMemberLoginOtp(
+    memberId: string,
+  ): Promise<{ success: boolean; message: string; maskedMobile?: string }> {
+    const user = await this.findActiveMemberOrThrow(memberId);
+    const activeMobile = this.resolveActiveMobile(user);
+    const result = await this.otpService.sendMemberOtp(activeMobile);
+    const maskedMobile = activeMobile ? `***${activeMobile.slice(-4)}` : undefined;
+    return { ...result, maskedMobile };
+  }
+
+  /**
+   * Verify member OTP and complete login
+   */
+  async verifyMemberLoginOtp(
+    memberId: string,
+    otp: string,
+  ): Promise<{
+    accessToken: string;
+    user: { memberId: string; fullName: string; role: UserRole; isActive: boolean };
+  }> {
+    const user = await this.findActiveMemberOrThrow(memberId);
+    const activeMobile = this.resolveActiveMobile(user);
+    this.otpService.verifyMemberOtp(activeMobile, otp);
+    return this.buildMemberSession(user);
+  }
+
+  /**
    * Send OTP for staff login
    */
   async sendStaffLoginOtp(staffId: string): Promise<{ success: boolean; message: string }> {
@@ -426,13 +474,10 @@ export class AuthService {
     }
 
     if (user.role === UserRole.MEMBER) {
-      throw new UnauthorizedException('Members do not use MFA');
+      throw new UnauthorizedException('Members must use Member Login OTP verification');
     }
 
-    const activeMobile =
-      user.primaryMobileActive === false && user.secondaryMobileNumber
-        ? user.secondaryMobileNumber
-        : user.mobileNumber;
+    const activeMobile = this.resolveActiveMobile(user);
 
     return this.otpService.sendStaffOtp(user.id, activeMobile);
   }
